@@ -1,0 +1,253 @@
+/*
+ * Fillmark design tokens (Tailwind v4: this file IS the Tailwind config).
+ * Documented in docs/BRAND.md. Names follow shadcn/ui so `npx shadcn add` components
+ * pick up the brand automatically; Fillmark-specific tokens are added below.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --radius: 10px;
+
+  /* Paper and ink */
+  --background: oklch(0.985 0.004 85); /* warm off-white canvas */
+  --foreground: oklch(0.22 0.018 278); /* ink */
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --muted: oklch(0.962 0.006 85);
+  --muted-foreground: oklch(0.48 0.014 278);
+  --subtle-foreground: oklch(0.6 0.01 278);
+  --border: oklch(0.912 0.007 85);
+  --input: oklch(0.885 0.008 85);
+  --hairline: oklch(0.94 0.006 85); /* planner rules, grid lines */
+
+  /* One confident accent: deep indigo-violet */
+  --primary: oklch(0.46 0.2 285);
+  --primary-foreground: oklch(0.99 0.005 285);
+  --primary-soft: oklch(0.95 0.035 285);
+  --primary-soft-foreground: oklch(0.38 0.17 285);
+  --ring: oklch(0.56 0.19 285);
+
+  /* shadcn "secondary/accent" = quiet surfaces, not a second brand colour */
+  --secondary: oklch(0.955 0.007 85);
+  --secondary-foreground: var(--foreground);
+  --accent: oklch(0.95 0.008 85);
+  --accent-foreground: var(--foreground);
+
+  /* Feedback */
+  --destructive: oklch(0.55 0.19 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.56 0.13 155);
+  --warning: oklch(0.72 0.15 70);
+
+  /* Availability states: colour AND icon/pattern, never colour alone */
+  --state-pw: oklch(0.63 0.14 152); /* Prefer to work: green + check */
+  --state-pw-soft: oklch(0.93 0.06 152);
+  --state-pw-ink: oklch(0.36 0.09 152);
+  --state-pn: oklch(0.76 0.14 72); /* Prefer not: amber + hatching */
+  --state-pn-soft: oklch(0.95 0.055 80);
+  --state-pn-ink: oklch(0.43 0.09 60);
+  --state-u: oklch(0.6 0.11 22); /* Unavailable: muted red solid + x */
+  --state-u-soft: oklch(0.92 0.04 22);
+  --state-u-ink: oklch(0.99 0.005 22);
+
+  /* People: Paul Tol "muted", colour-blind safe (lib/brand.ts holds the same values) */
+  --person-indigo: #332288;
+  --person-sky: #88ccee;
+  --person-teal: #44aa99;
+  --person-forest: #117733;
+  --person-olive: #999933;
+  --person-sand: #ddcc77;
+  --person-rose: #cc6677;
+  --person-wine: #882255;
+
+  --shadow-color: 278 20% 20%;
+  color-scheme: light;
+}
+
+.dark {
+  --background: oklch(0.17 0.012 280);
+  --foreground: oklch(0.94 0.008 85);
+  --card: oklch(0.205 0.014 280);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.22 0.015 280);
+  --popover-foreground: var(--foreground);
+  --muted: oklch(0.24 0.014 280);
+  --muted-foreground: oklch(0.72 0.012 280);
+  --subtle-foreground: oklch(0.58 0.012 280);
+  --border: oklch(0.29 0.014 280);
+  --input: oklch(0.33 0.015 280);
+  --hairline: oklch(0.25 0.013 280);
+
+  --primary: oklch(0.7 0.16 287);
+  --primary-foreground: oklch(0.16 0.03 285);
+  --primary-soft: oklch(0.29 0.07 285);
+  --primary-soft-foreground: oklch(0.86 0.08 287);
+  --ring: oklch(0.72 0.15 287);
+
+  --secondary: oklch(0.25 0.014 280);
+  --secondary-foreground: var(--foreground);
+  --accent: oklch(0.26 0.016 280);
+  --accent-foreground: var(--foreground);
+
+  --destructive: oklch(0.66 0.17 25);
+  --destructive-foreground: oklch(0.16 0.02 25);
+  --success: oklch(0.7 0.13 155);
+  --warning: oklch(0.8 0.14 75);
+
+  --state-pw: oklch(0.7 0.14 152);
+  --state-pw-soft: oklch(0.32 0.06 152);
+  --state-pw-ink: oklch(0.88 0.08 152);
+  --state-pn: oklch(0.78 0.13 75);
+  --state-pn-soft: oklch(0.33 0.05 70);
+  --state-pn-ink: oklch(0.9 0.08 80);
+  --state-u: oklch(0.6 0.12 22);
+  --state-u-soft: oklch(0.32 0.06 22);
+  --state-u-ink: oklch(0.98 0.01 22);
+
+  --shadow-color: 280 30% 3%;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-hairline: var(--hairline);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+
+  --color-state-pw: var(--state-pw);
+  --color-state-pw-soft: var(--state-pw-soft);
+  --color-state-pw-ink: var(--state-pw-ink);
+  --color-state-pn: var(--state-pn);
+  --color-state-pn-soft: var(--state-pn-soft);
+  --color-state-pn-ink: var(--state-pn-ink);
+  --color-state-u: var(--state-u);
+  --color-state-u-soft: var(--state-u-soft);
+  --color-state-u-ink: var(--state-u-ink);
+
+  --color-person-indigo: var(--person-indigo);
+  --color-person-sky: var(--person-sky);
+  --color-person-teal: var(--person-teal);
+  --color-person-forest: var(--person-forest);
+  --color-person-olive: var(--person-olive);
+  --color-person-sand: var(--person-sand);
+  --color-person-rose: var(--person-rose);
+  --color-person-wine: var(--person-wine);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.06);
+  --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 1px 3px hsl(var(--shadow-color) / 0.08);
+  --shadow-md:
+    0 2px 4px hsl(var(--shadow-color) / 0.05), 0 6px 16px hsl(var(--shadow-color) / 0.08);
+  --shadow-lg:
+    0 4px 8px hsl(var(--shadow-color) / 0.06), 0 16px 40px hsl(var(--shadow-color) / 0.12);
+
+  /* Motion: 100-200 ms, ease-out. Reduced motion is honoured globally below. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: var(--ease-out);
+
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+}
+
+/* Prefer-not hatching: the pattern is the non-colour cue for PN. */
+@utility bg-hatch {
+  background-color: var(--state-pn-soft);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--state-pn) 70%, transparent) 0 1.5px,
+    transparent 1.5px 6px
+  );
+}
+
+/* Paper-planner dot grid for empty canvases and the painter backdrop. */
+@utility bg-planner {
+  background-image: radial-gradient(var(--hairline) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Pressed buttons scale to 0.97. */
+@utility press {
+  transition-property: transform, background-color, color, border-color, box-shadow, opacity;
+  transition-duration: 100ms;
+  transition-timing-function: var(--ease-out);
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--primary-soft-foreground);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

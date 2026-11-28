@@ -1,0 +1,344 @@
+# Fillmark — product spec, contract and conventions
+
+This is the source of truth for everyone building Fillmark (fillmark.ai). Read it end to end
+before your first commit. Sections 1–4 restate the founding brief verbatim; section 5 records
+how the foundation implemented the contract; sections 6–10 are the working conventions.
+
+---
+
+## 1. Product
+
+Fillmark builds a fair, full-year work/on-call schedule for small teams of equals (2-15
+people). First real users: a 3-psychiatrist hospital team.
+
+- One person creates a team (name field placeholder "Dream Team"), picks the year,
+  country/region (public holidays) and how many people are needed on weekdays, weekends and
+  holidays, and picks fairness rules from templates with tweakable numbers.
+- Everyone is invited by email (passwordless: magic link + 6-digit code) and paints every day
+  of the year as Available (default), Unavailable, Prefer to work, or Prefer not to work, then
+  presses "Homework done".
+- The creator sees who has done their homework. A constraint solver (HiGHS, no AI) generates
+  the schedule or explains conflicts in plain language.
+- Everyone reviews: all approve -> confetti, final. Anyone requests changes (comment required)
+  -> whole team is emailed the reason, rules get adjusted, a new version is generated.
+- Approved schedules export to a calendar subscription feed and Excel.
+- Nobody is ever labelled "admin"; people appear by name. Tone: fast, beautiful, witty
+  microcopy, fun but professional, never childish.
+
+## 2. Stack (fixed)
+
+Latest Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, Framer Motion,
+lucide-react; Supabase (Postgres, Auth email OTP + magic link, RLS); solver as a Next.js Node
+route app/api/solve using the highs npm package (HiGHS WebAssembly); Resend + React Email;
+next-intl (all strings in messages/en.json); date-holidays; Recharts; canvas-confetti; pnpm,
+ESLint, Prettier, Vitest, Playwright.
+
+Installed versions (see package.json): Next 16, React 19, Tailwind 4 (CSS-first config in
+`app/globals.css`), TypeScript 6, next-intl 4, `motion` 14 (Framer Motion's current package;
+import from `motion/react`), `radix-ui` (shadcn primitives), `vaul` (bottom sheet), `sonner`
+(toasts), Vitest 5, Playwright 1.63, ESLint 9 (flat config).
+
+## 3. Hosting (hard constraint)
+
+The app runs on Hostinger managed Node.js hosting (Unlimited plan, "Web app"), deployed from
+GitHub with `next build` and `next start`. No Python, no native binaries, no Vercel-only
+features (no Edge runtime, no Vercel cron, no Vercel image optimization), no background
+workers or WebSockets. Every request must finish well under 120 s. Scheduled jobs
+(reminders) are triggered from Supabase.
+
+What that means in code:
+
+- Never `export const runtime = "edge"` (ESLint blocks it). Route handlers that do work set
+  `export const runtime = "nodejs"`.
+- `next.config.mjs` sets `images.unoptimized: true` (sharp is a native binary). Use plain
+  `<img>` or `next/image` with `unoptimized`.
+- No `setInterval` workers, queues or long-lived sockets on our server. Supabase Realtime is
+  fine (the browser talks to Supabase directly).
+- Solver budget: `LIMITS.solveTimeLimitMs` (60 s). Pass HiGHS `time_limit` accordingly.
+- Cron: Supabase `pg_cron` + `pg_net` POSTs to an app route guarded by `CRON_SECRET`
+  (see docs/DEPLOY.md).
+- `NEXT_PUBLIC_*` env vars are inlined at build time: set them in hPanel before deploying.
+
+## 4. Contract (use exactly this)
+
+### Repo layout
+
+```
+app/(marketing)/page.tsx        landing page
+app/new/                        create-team wizard
+app/join/[token]/               invite interstitial ("Continue as Anna")
+app/t/[teamId]/                 team home (my shifts)
+app/t/[teamId]/availability/    year painter
+app/t/[teamId]/rules/           rules and holidays
+app/t/[teamId]/schedule/        receipt, ribbon, list views
+app/t/[teamId]/stats/           charts
+app/t/[teamId]/review/          approve / request changes
+app/api/feed/[token]/route.ts   .ics subscription feed
+app/api/solve/route.ts          solver endpoint (Node runtime, HiGHS)
+lib/solver/                     model builder, solver, conflict explainer
+lib/types.ts                    shared types
+lib/solver-contract.json        JSON Schema of solve request/response
+lib/rules/registry.ts           rule templates
+lib/precheck.ts                 instant feasibility checks
+emails/                         React Email templates
+messages/en.json                every UI string
+supabase/migrations/            schema + row-level security
+docs/SPEC.md, docs/BRAND.md     spec and design system
+```
+
+### Data model
+
+- teams: id, name, year, country, region, week_start, coverage_weekday, coverage_weekend,
+  coverage_holiday, status (collecting, generating, review, approved), created_by
+- members: id, team_id, user_id, name, email, color, submitted_at, joined_at,
+  invite_token_hash
+- availability: member_id, date, state (U, PW, PN); Available is the default and is not
+  stored
+- holidays: team_id, date, name, enabled
+- rule_instances: id, team_id, template_id, params (jsonb), enabled, hard
+- schedules: id, team_id, version, status (draft, rejected, approved), assignments (jsonb
+  date -> member ids), stats, fairness, conflicts, rules_snapshot, created_at
+- reviews: schedule_id, member_id, decision (approve, changes), reason_category, comment,
+  created_at
+- calendar_feeds: member_id, token_hash, created_at, revoked_at
+- activity: team_id, member_id, action, details, created_at
+
+### Solve contract (POST /api/solve)
+
+Request
+
+```
+{ year, days: [{ date, required, isWeekend, holidayName? }],
+  members: [{ id, name, fte }],
+  availability: { [memberId]: { [date]: "U" | "PW" | "PN" } },
+  rules: [{ id, templateId, params, hard }],
+  previous?: { [date]: memberId[] }, lockedUntil?: date,
+  weights?: { fairness, preferences, stability } }
+```
+
+Response
+
+```
+{ status: "optimal" | "feasible" | "relaxed" | "infeasible",
+  assignments: { [date]: memberId[] },
+  stats: { [memberId]: { total, weekends, holidays, hours, prefHonored, prefTotal, longestStreak } },
+  fairness: [{ ruleId, label, target, actual: { [memberId]: n }, ok, note? }],
+  conflicts: [{ ruleId, dates, memberIds, message, fixes: [{ label, patch }] }],
+  brokenRules?: [{ ruleId, dates, message }],
+  changedCells: number, solveMs: number }
+```
+
+### Version 1 rule templates
+
+- C1 People needed per day: weekday 1, weekend 1, holiday 1. Hard.
+- F1 Equal total days: within 1, proportional to availability. Hard band + soft.
+- F2 Equal weekends: within 1, Sat+Sun. Hard band + soft.
+- F3 Equal public holidays: within 1. Hard band + soft.
+- S1 Max days in a row: 1. Hard.
+- S2 Rest days after a shift: 1. Soft ("ideally").
+- S5 No back-to-back weekends: on. Soft.
+- W4 Fixed day for a person: none by default. Hard.
+- P1 Never on the same day: none by default. Hard.
+- A2/A3 Preferences (prefer, prefer not): weights 2 and 3; max 6 prefer-not days per month.
+  Soft, always on.
+- ST1 Keep the previous version: on, past days locked. Soft.
+
+---
+
+## 5. How the foundation implemented the contract
+
+Everything below is binding. Where the brief was silent, the decision is recorded here.
+
+### 5.1 Types and schema
+
+| What                                  | Where                                                                             |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| Table rows (snake_case, 1:1 with SQL) | `lib/types.ts` (`TeamRow`, `MemberRow`, …)                                        |
+| Solve request/response (camelCase)    | `lib/types.ts` (`SolveRequest`, `SolveResponse`, …)                               |
+| JSON Schema of the same               | `lib/solver-contract.json` (`$defs.SolveRequest`, `$defs.SolveResponse`, …)       |
+| Validator (browser + route)           | `lib/validate.ts`: `validateSolveRequest`, `validateSolveResponse`, `validateDef` |
+| supabase-js typing                    | `lib/supabase/database.types.ts` (derived from `lib/types.ts`)                    |
+| DB rows -> SolveRequest               | `lib/solve-request.ts`: `buildSolveRequest()`                                     |
+| Browser call                          | `lib/solve-client.ts`: `requestSolve()`                                           |
+
+Tests keep these in sync: the registry is checked against the schema param by param.
+
+### 5.2 Decisions the brief left open
+
+- **Dates** are `YYYY-MM-DD` strings (`ISODate`), always UTC. Use `lib/dates.ts`; never
+  `new Date("2027-01-01")` with local getters. Formatting: `lib/i18n/format.ts` or next-intl's
+  `useFormatter()` (both run in UTC).
+- **ISO weekdays**: 1 = Monday … 7 = Sunday (`teams.week_start`, W4 `weekday`).
+- **Weekends** are Saturday + Sunday (`isWeekend`). A "weekend" for S5 is keyed by its
+  Saturday (`weekendKey`).
+- **A2 and A3** are two templates (two catalogue ids, two weights) that the UI renders as one
+  "Preferences" card (`group: "preferences"`). So the registry has 12 entries for the
+  brief's 11 lines.
+- **C1 vs teams.coverage\_\***: the team columns are the source of truth. `days[].required` is
+  computed from them (holiday > weekend > weekday). Editing the C1 card writes the team
+  columns; the C1 rule row stays for its card and `hard` flag.
+- **fte**: there is no `members.fte` column; `buildSolveRequest` sends `fte: 1`. **hours**:
+  no shift-length setting; stats count 24 h per day (`HOURS_PER_SHIFT`). Both are open
+  contract change requests.
+- **Conflict fixes**: `patch` is a typed union `ConflictPatch` (`rule` | `coverage` |
+  `holiday` | `availability`). The app applies a patch to the database, then re-solves.
+- **Solver messages** (`conflicts[].message`, `fairness[].label`) are rendered server-side
+  with copy from `messages/en.json` (`solver.*`) via `getTranslator()`.
+- **Precheck** returns message keys + ICU values (not strings) so the UI formats them.
+- **activity.id**: a `bigint identity` primary key was added (every table needs one).
+- **Reason categories**: `fairness | availability | preferences | too_many_in_a_row | swap | other`.
+- **Person colours**: `indigo | sky | teal | forest | olive | sand | rose | wine`.
+
+### 5.3 Database behaviour (supabase/migrations)
+
+Access model: members read their own team's data; write only their own availability and
+reviews; any member edits team settings, holidays and rules. Column privileges narrow what
+clients may update (`teams`: settings + status; `members`: name, color, submitted_at).
+
+| Need                                     | Use                                                             |
+| ---------------------------------------- | --------------------------------------------------------------- |
+| Create a team + yourself as first member | `rpc("create_team", {...})` → team id                           |
+| Invite someone (returns raw token once)  | `rpc("invite_member", { p_team_id, p_name, p_email, p_color })` |
+| New link for someone who hasn't joined   | `rpc("reissue_invite", { p_member_id })`                        |
+| "Continue as Anna" (works signed out)    | `rpc("invite_preview", { p_token })`                            |
+| Claim the invite (email must match)      | `rpc("accept_invite", { p_token })` → team id                   |
+| Calendar feed token (revokes older ones) | `rpc("rotate_feed_token", { p_member_id })`                     |
+| Look up a feed by token (server)         | service role: `calendar_feeds.token_hash = hashToken(token)`    |
+
+Automatic, via triggers:
+
+- Every insert/update/delete on `teams`, `members`, `holidays`, `rule_instances` writes an
+  `activity` row with `{ changed: { col: { from, to } } }` (or `{ row }`), attributed to the
+  acting member. Token hashes never appear in activity.
+- `schedules.version` is assigned 1, 2, 3 … per team (whatever you send is ignored).
+- Reviews only on `draft` schedules. A `changes` review needs a non-blank comment and marks
+  the schedule `rejected`. When every member has approved, the schedule and the team become
+  `approved`.
+- Only the person themselves can set their `submitted_at` ("Homework done").
+- Max 15 members per team.
+
+Error codes raised (`DbErrorCode` in `database.types.ts`): `not_signed_in`, `not_a_member`,
+`already_joined`, `invite_not_found`, `invite_claimed`, `email_mismatch`, `not_your_feed`,
+`not_your_homework`, `schedule_closed`, `wrong_team`, `team_full`. Map them to friendly copy.
+
+Realtime is enabled for `members`, `schedules`, `reviews`, `activity`.
+
+The RLS suite (`supabase/tests/rls.test.ts`) runs the migration in PGlite on every
+`pnpm test`. Add a case when you add a policy.
+
+### 5.4 Auth
+
+Passwordless. `supabase.auth.signInWithOtp({ email, options: { emailRedirectTo } })` sends one
+email with both the magic link and the 6-digit code (template:
+`supabase/templates/magic_link.html`). The link lands on `app/auth/confirm/route.ts`; the
+code is verified client-side with `supabase.auth.verifyOtp({ email, token, type: "email" })`
+(radix-ui ships `unstable_OneTimePasswordField`). `proxy.ts` refreshes the session cookie.
+
+Clients: `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (RSC, actions, routes),
+`lib/supabase/admin.ts` (service role, bypasses RLS; feeds, cron, seed only).
+
+### 5.5 Demo mode
+
+`/t/demo` renders the Dream Team fixture (`lib/fixtures/dream-team.ts`) with no database.
+`getTeamShell()` in `lib/data/team.ts` handles it. Build your UI against it first; CI's e2e
+smoke tests run in demo mode. Load the rest of the fixture with `dreamTeamRows()`.
+
+---
+
+## 6. Folder ownership
+
+One owner per folder. Touch another agent's folder only to fix a build break, and say so in
+your report.
+
+| Agent                                  | Owns                                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| solver                                 | `app/api/solve`, `lib/solver`, `lib/precheck.ts`                                                                                                                                                                                                                                                                                                                                               |
+| painter                                | `app/t/[teamId]/availability`, `components/painter`                                                                                                                                                                                                                                                                                                                                            |
+| team                                   | `app/new`, `app/join`, team home shell (`app/t/[teamId]/layout.tsx`, `app/t/[teamId]/page.tsx`, `lib/data`), `app/t/[teamId]/rules`, `components/team`, `app/auth`                                                                                                                                                                                                                             |
+| views                                  | `app/t/[teamId]/schedule`, `app/t/[teamId]/stats`, `components/schedule`                                                                                                                                                                                                                                                                                                                       |
+| review                                 | `app/t/[teamId]/review`, `emails`, `lib/email`, `components/review`                                                                                                                                                                                                                                                                                                                            |
+| exports                                | `app/api/feed`, `lib/export`, `components/export`                                                                                                                                                                                                                                                                                                                                              |
+| landing                                | `app/(marketing)`, `public/brand`                                                                                                                                                                                                                                                                                                                                                              |
+| foundation (shared; change by request) | `lib/types.ts`, `lib/solver-contract.json`, `lib/validate.ts`, `lib/rules/registry.ts`, `supabase/migrations/20261128000000_init.sql`, `lib/supabase`, `lib/i18n`, `lib/dates.ts`, `lib/brand.ts`, `lib/env.ts`, `lib/tokens.ts`, `lib/holidays.ts`, `lib/solve-request.ts`, `lib/fixtures`, `components/ui`, `app/globals.css`, `app/layout.tsx`, `app/providers.tsx`, config files, CI, docs |
+
+Shared code you need but don't own: wrap or extend it inside your folder
+(`components/painter/day-cell.tsx` composing `StateSwatch`), then request the upstream change.
+
+New `components/ui` primitives: build in your folder first; propose promotion in your report.
+
+New migrations: allowed for additive objects that only your area uses (a view, an index, an
+RPC), named `YYYYMMDDHHMMSS_<area>_<what>.sql`, with an RLS test. Remember the init migration
+revokes default privileges: grant explicitly. Anything that changes a contract table, column,
+policy or trigger is a contract change.
+
+## 7. Strings (next-intl)
+
+Every user-facing string lives in `messages/en.json`. No literals in JSX, including
+`aria-label`s. Messages are typed (`global.d.ts`): a missing key fails `pnpm typecheck`.
+
+| Namespace                                              | Owner                            |
+| ------------------------------------------------------ | -------------------------------- |
+| `meta`, `common`, `brand`, `theme`, `states`, `errors` | foundation (append-only for all) |
+| `nav`, `shell`, `newTeam`, `join`, `home`, `rules`     | team                             |
+| `availability`                                         | painter                          |
+| `schedule`, `stats`                                    | views                            |
+| `review`, `emails`                                     | review                           |
+| `solver`                                               | solver                           |
+| `export` (create it)                                   | exports                          |
+| `landing`                                              | landing                          |
+
+Rules: edit only inside your namespace; never rename or delete a key someone else may use;
+use ICU plurals (`{count, plural, one {# day} other {# days}}`) rather than string building.
+Server code outside React: `getTranslator("namespace")` from `lib/i18n/translator.ts`.
+
+Voice: see docs/BRAND.md, "Voice".
+
+## 8. Code conventions
+
+- TypeScript strict + `noUncheckedIndexedAccess`. No `any`; prefer `unknown` + narrowing.
+- Server Components by default; `"use client"` only where interaction needs it.
+- Import shared code via `@/…`. Server-only modules start with `import "server-only"`.
+- Never import `lib/holidays.ts` (large dataset) or `lib/supabase/admin.ts` in client code.
+- Use `cn()` for classes, design tokens (not hex), and the components in `components/ui`.
+- Motion: 100–200 ms ease-out; wrap with `motion/react`; reduced motion is global.
+- Tests: Vitest next to the code (`*.test.ts`); Playwright in `tests/e2e`. A feature isn't
+  done without at least one test.
+- Before pushing: `pnpm check` (lint, format, typecheck, unit tests) and `pnpm build`.
+
+## 9. Commits
+
+Conventional Commits, scope = your area:
+
+```
+feat(painter): drag across weeks to paint a vacation
+fix(solver): keep locked days when a member leaves
+test(review): approval flow marks schedule approved
+docs(spec): note the precheck codes
+```
+
+Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `style`, `chore`, `ci`. Imperative
+mood, subject ≤ 72 characters, body explains why. Small commits; each one builds.
+
+## 10. Changing the contract
+
+The contract files are `lib/types.ts`, `lib/solver-contract.json`, `lib/validate.ts`,
+`lib/rules/registry.ts` and the init migration. **Never edit them in a feature branch.**
+
+Instead, put a "Contract change requests" section in your final report:
+
+```
+- File: lib/types.ts (and solver-contract.json)
+  Change: add `members.fte numeric(3,2) default 1` and `SolveMember.fte` from it
+  Why: part-time colleagues need proportional targets (F1)
+  Who is affected: team (settings UI), solver (targets)
+  Workaround in my branch: none needed / local type in lib/solver/types.ts
+```
+
+The foundation applies accepted requests in one place, with tests, so all agents move
+together.
+
+### Open requests (from the foundation)
+
+1. `members.fte` (part-time) feeding `SolveMember.fte`.
+2. Shift length (hours per day) per team, feeding `MemberStats.hours`.
+3. Weekend days per country (Fri/Sat regions) instead of fixed Sat/Sun.

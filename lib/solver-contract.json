@@ -1,0 +1,874 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fillmark.ai/schemas/solver-contract.json",
+  "title": "Fillmark solve contract",
+  "description": "POST /api/solve. Mirrors SolveRequest / SolveResponse in lib/types.ts. Do not edit in feature branches.",
+  "$defs": {
+    "ISODate": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+      "description": "Calendar date YYYY-MM-DD"
+    },
+    "Id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "AvailabilityState": {
+      "enum": ["U", "PW", "PN"]
+    },
+    "PaintState": {
+      "enum": ["A", "U", "PW", "PN"]
+    },
+    "Assignments": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/ISODate"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/Id"
+        },
+        "maxItems": 15,
+        "uniqueItems": true
+      }
+    },
+    "Weekday": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 7
+    },
+    "SolveDay": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "required": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "isWeekend": {
+          "type": "boolean"
+        },
+        "holidayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": ["date", "required", "isWeekend"],
+      "additionalProperties": false
+    },
+    "SolveMember": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "fte": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": ["id", "name", "fte"],
+      "additionalProperties": false
+    },
+    "SolveRule": {
+      "type": "object",
+      "discriminator": {
+        "propertyName": "templateId"
+      },
+      "oneOf": [
+        {
+          "description": "People needed per day",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "C1"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "weekday": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 15
+                },
+                "weekend": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 15
+                },
+                "holiday": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 15
+                }
+              },
+              "required": ["weekday", "weekend", "holiday"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Equal total days",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "F1"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "band": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30
+                },
+                "proportional": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["band", "proportional"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Equal weekends",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "F2"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "band": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20
+                }
+              },
+              "required": ["band"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Equal public holidays",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "F3"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "band": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              },
+              "required": ["band"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Max days in a row",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "S1"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "maxInARow": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14
+                }
+              },
+              "required": ["maxInARow"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Rest days after a shift",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "S2"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "restDays": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                }
+              },
+              "required": ["restDays"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "No back-to-back weekends",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "S5"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Fixed day for a person",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "W4"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "fixedDays": {
+                  "type": "array",
+                  "maxItems": 105,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "memberId": {
+                        "$ref": "#/$defs/Id"
+                      },
+                      "weekday": {
+                        "$ref": "#/$defs/Weekday"
+                      }
+                    },
+                    "required": ["memberId", "weekday"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["fixedDays"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Never on the same day",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "P1"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "pairs": {
+                  "type": "array",
+                  "maxItems": 105,
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Id"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              "required": ["pairs"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Prefer to work",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "A2"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "weight": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              },
+              "required": ["weight"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Prefer not to work",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "A3"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "weight": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "maxPerMonth": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 31
+                }
+              },
+              "required": ["weight", "maxPerMonth"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Keep the previous version",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "templateId": {
+              "const": "ST1"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "lockPast": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["lockPast"],
+              "additionalProperties": false
+            },
+            "hard": {
+              "type": "boolean"
+            }
+          },
+          "required": ["id", "templateId", "params", "hard"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "SolveWeights": {
+      "type": "object",
+      "properties": {
+        "fairness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "preferences": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "stability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": ["fairness", "preferences", "stability"],
+      "additionalProperties": false
+    },
+    "SolveRequest": {
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer",
+          "minimum": 2024,
+          "maximum": 2100
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SolveDay"
+          },
+          "minItems": 1,
+          "maxItems": 366
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SolveMember"
+          },
+          "minItems": 1,
+          "maxItems": 15
+        },
+        "availability": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/$defs/ISODate"
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/AvailabilityState"
+            }
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SolveRule"
+          },
+          "maxItems": 50
+        },
+        "previous": {
+          "$ref": "#/$defs/Assignments"
+        },
+        "lockedUntil": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "weights": {
+          "$ref": "#/$defs/SolveWeights"
+        }
+      },
+      "required": ["year", "days", "members", "availability", "rules"],
+      "additionalProperties": false
+    },
+    "SolveStatus": {
+      "enum": ["optimal", "feasible", "relaxed", "infeasible"]
+    },
+    "MemberStats": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 366
+        },
+        "weekends": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 366
+        },
+        "holidays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 366
+        },
+        "hours": {
+          "type": "number",
+          "minimum": 0
+        },
+        "prefHonored": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 366
+        },
+        "prefTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 366
+        },
+        "longestStreak": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 366
+        }
+      },
+      "required": [
+        "total",
+        "weekends",
+        "holidays",
+        "hours",
+        "prefHonored",
+        "prefTotal",
+        "longestStreak"
+      ],
+      "additionalProperties": false
+    },
+    "FairnessResult": {
+      "type": "object",
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "target": {
+          "type": "number"
+        },
+        "actual": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": ["ruleId", "label", "target", "actual", "ok"],
+      "additionalProperties": false
+    },
+    "ConflictPatch": {
+      "type": "object",
+      "discriminator": {
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "rule"
+            },
+            "ruleId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "hard": {
+              "type": "boolean"
+            },
+            "params": {
+              "type": "object"
+            }
+          },
+          "required": ["kind", "ruleId"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "coverage"
+            },
+            "dates": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ISODate"
+              },
+              "minItems": 1
+            },
+            "required": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 15
+            }
+          },
+          "required": ["kind", "dates", "required"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "holiday"
+            },
+            "date": {
+              "$ref": "#/$defs/ISODate"
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": ["kind", "date", "enabled"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "availability"
+            },
+            "memberId": {
+              "$ref": "#/$defs/Id"
+            },
+            "dates": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ISODate"
+              },
+              "minItems": 1
+            },
+            "state": {
+              "$ref": "#/$defs/PaintState"
+            }
+          },
+          "required": ["kind", "memberId", "dates", "state"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ConflictFix": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "patch": {
+          "$ref": "#/$defs/ConflictPatch"
+        }
+      },
+      "required": ["label", "patch"],
+      "additionalProperties": false
+    },
+    "Conflict": {
+      "type": "object",
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ISODate"
+          }
+        },
+        "memberIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConflictFix"
+          }
+        }
+      },
+      "required": ["ruleId", "dates", "memberIds", "message", "fixes"],
+      "additionalProperties": false
+    },
+    "BrokenRule": {
+      "type": "object",
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ISODate"
+          }
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["ruleId", "dates", "message"],
+      "additionalProperties": false
+    },
+    "SolveResponse": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/SolveStatus"
+        },
+        "assignments": {
+          "$ref": "#/$defs/Assignments"
+        },
+        "stats": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/MemberStats"
+          }
+        },
+        "fairness": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FairnessResult"
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Conflict"
+          }
+        },
+        "brokenRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BrokenRule"
+          }
+        },
+        "changedCells": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6000
+        },
+        "solveMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "status",
+        "assignments",
+        "stats",
+        "fairness",
+        "conflicts",
+        "changedCells",
+        "solveMs"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

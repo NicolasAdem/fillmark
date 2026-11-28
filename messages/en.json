@@ -1,0 +1,314 @@
+{
+  "meta": {
+    "title": "Fillmark — fair schedules for teams of equals",
+    "titleTemplate": "{page} · Fillmark",
+    "description": "Fillmark builds a fair, full-year work and on-call schedule for small teams. Everyone paints their year, the solver does the maths, everybody signs off."
+  },
+  "common": {
+    "appName": "Fillmark",
+    "undo": "Undo",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Saved",
+    "continue": "Continue",
+    "back": "Back",
+    "next": "Next",
+    "close": "Close",
+    "done": "Done",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "comingSoon": "Coming soon",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "you": "you",
+    "andMore": "+{count}",
+    "skipToContent": "Skip to content"
+  },
+  "brand": {
+    "wordmark": "Fillmark",
+    "tagline": "Fair schedules for teams of equals."
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "states": {
+    "A": {
+      "label": "Available",
+      "short": "Free",
+      "description": "Happy to work. This is everyone's default."
+    },
+    "U": {
+      "label": "Unavailable",
+      "short": "Away",
+      "description": "Can't work. Holidays, conferences, life."
+    },
+    "PW": {
+      "label": "Prefer to work",
+      "short": "Yes please",
+      "description": "Put me on this day if you can."
+    },
+    "PN": {
+      "label": "Prefer not to work",
+      "short": "Rather not",
+      "description": "I can, but I'd rather not."
+    }
+  },
+  "nav": {
+    "label": "Team sections",
+    "home": "Home",
+    "availability": "Availability",
+    "rules": "Rules",
+    "schedule": "Schedule",
+    "stats": "Stats",
+    "review": "Review"
+  },
+  "shell": {
+    "members": "{count, plural, one {# person} other {# people}} on this team",
+    "homeworkDone": "Homework done",
+    "homeworkPending": "Still painting",
+    "demoBanner": "Demo mode: you're looking at the Dream Team sample. Connect Supabase to use real data.",
+    "backToHome": "Back to Fillmark"
+  },
+  "landing": {
+    "eyebrow": "For on-call rotas, clinics and small teams",
+    "title": "A whole year of shifts. Fair, and done by Friday.",
+    "body": "Everyone paints the days they can and can't work. Fillmark balances weekends, holidays and preferences so nobody has to be the person who makes the rota.",
+    "cta": "Create your team",
+    "secondaryCta": "See a sample team",
+    "placeholder": "The full landing page is on its way."
+  },
+  "newTeam": {
+    "title": "Start a team",
+    "subtitle": "Two minutes now saves a year of spreadsheet diplomacy.",
+    "namePlaceholder": "Dream Team",
+    "placeholder": "The team wizard lands here: name, year, holidays, coverage and fairness rules.",
+    "steps": {
+      "team": "Team",
+      "people": "People",
+      "coverage": "Coverage",
+      "rules": "Rules",
+      "invite": "Invite"
+    }
+  },
+  "join": {
+    "title": "Continue as {name}",
+    "subtitle": "{team} is building next year's schedule and saved you a seat.",
+    "placeholder": "The invite interstitial lands here."
+  },
+  "home": {
+    "title": "Your shifts",
+    "subtitle": "Everything you're on, in one calm list.",
+    "emptyTitle": "No schedule yet",
+    "emptyBody": "Once everyone's done their homework, your shifts appear here. Until then, enjoy the quiet."
+  },
+  "availability": {
+    "title": "Your year",
+    "subtitle": "Paint the days you can't, would love to, or would rather not work. Everything else counts as available.",
+    "emptyTitle": "The year painter is warming up",
+    "emptyBody": "Soon: one brushstroke per vacation, not one click per day.",
+    "submit": "Homework done"
+  },
+  "rules": {
+    "title": "Rules & holidays",
+    "subtitle": "What fair means for this team. Anyone can tweak; everyone sees what changed.",
+    "emptyTitle": "Rules are being drafted",
+    "emptyBody": "Fairness rules and public holidays will be editable here.",
+    "hardness": {
+      "hard": "Must",
+      "soft": "Ideally",
+      "hardHint": "The schedule will never break this.",
+      "softHint": "The solver tries hard, but may bend it to make the year work."
+    },
+    "groups": {
+      "preferences": {
+        "name": "Preferences",
+        "description": "How much “prefer” and “prefer not” marks count."
+      }
+    },
+    "categories": {
+      "coverage": "Coverage",
+      "fairness": "Fairness",
+      "rest": "Rest",
+      "people": "People",
+      "preferences": "Preferences",
+      "stability": "Stability"
+    },
+    "units": {
+      "people": "{count, plural, one {# person} other {# people}}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "weekendDays": "{count, plural, one {# weekend day} other {# weekend days}}",
+      "holidays": "{count, plural, one {# holiday} other {# holidays}}",
+      "points": "{count, plural, one {# point} other {# points}}",
+      "daysPerMonth": "{count, plural, one {# day a month} other {# days a month}}"
+    },
+    "templates": {
+      "C1": {
+        "name": "People needed per day",
+        "description": "How many people must be on each weekday, weekend day and public holiday.",
+        "params": {
+          "weekday": "Weekdays",
+          "weekend": "Weekends",
+          "holiday": "Public holidays"
+        }
+      },
+      "F1": {
+        "name": "Equal total days",
+        "description": "Everyone works roughly the same number of days, scaled to how available they are.",
+        "params": {
+          "band": "Allowed difference",
+          "proportional": "Scale to availability"
+        }
+      },
+      "F2": {
+        "name": "Equal weekends",
+        "description": "Saturdays and Sundays are shared out evenly.",
+        "params": {
+          "band": "Allowed difference"
+        }
+      },
+      "F3": {
+        "name": "Equal public holidays",
+        "description": "Nobody gets stuck with every holiday.",
+        "params": {
+          "band": "Allowed difference"
+        }
+      },
+      "S1": {
+        "name": "Max days in a row",
+        "description": "The longest stretch anyone works without a day off.",
+        "params": {
+          "maxInARow": "Days in a row"
+        }
+      },
+      "S2": {
+        "name": "Rest after a shift",
+        "description": "Ideally, days off after each shift before the next one.",
+        "params": {
+          "restDays": "Rest days"
+        }
+      },
+      "S5": {
+        "name": "No back-to-back weekends",
+        "description": "Ideally, nobody works two weekends in a row.",
+        "params": {}
+      },
+      "W4": {
+        "name": "Fixed day for a person",
+        "description": "Someone always works a given weekday, like Anna on Tuesdays.",
+        "params": {
+          "fixedDays": "Fixed days"
+        }
+      },
+      "P1": {
+        "name": "Never on the same day",
+        "description": "Two people are never scheduled together.",
+        "params": {
+          "pairs": "Pairs"
+        }
+      },
+      "A2": {
+        "name": "Prefer to work",
+        "description": "How much a “prefer to work” mark counts.",
+        "params": {
+          "weight": "Weight"
+        }
+      },
+      "A3": {
+        "name": "Prefer not to work",
+        "description": "How much a “prefer not” mark counts, and how many each person gets per month.",
+        "params": {
+          "weight": "Weight",
+          "maxPerMonth": "Limit per month"
+        }
+      },
+      "ST1": {
+        "name": "Keep the previous version",
+        "description": "New versions change as little as possible, and days already past stay put.",
+        "params": {
+          "lockPast": "Lock past days"
+        }
+      }
+    }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "subtitle": "The whole year, three ways: receipt, ribbon and list.",
+    "emptyTitle": "Nothing to show yet",
+    "emptyBody": "The schedule appears here once it's generated.",
+    "views": {
+      "receipt": "Receipt",
+      "ribbon": "Ribbon",
+      "list": "List"
+    }
+  },
+  "stats": {
+    "title": "Stats",
+    "subtitle": "Proof that it's fair, in charts.",
+    "emptyTitle": "No numbers yet",
+    "emptyBody": "Charts show up as soon as there's a schedule to measure."
+  },
+  "review": {
+    "title": "Review",
+    "subtitle": "Approve it, or say what should change. Everyone sees the reason.",
+    "emptyTitle": "Nothing to review",
+    "emptyBody": "When a new version is ready, you'll sign off here.",
+    "approve": "Approve",
+    "requestChanges": "Request changes",
+    "reasons": {
+      "fairness": "Doesn't feel fair",
+      "availability": "Clashes with my availability",
+      "preferences": "Ignores my preferences",
+      "too_many_in_a_row": "Too many days in a row",
+      "swap": "I'd like to swap",
+      "other": "Something else"
+    }
+  },
+  "solver": {
+    "status": {
+      "optimal": "As fair as it gets",
+      "feasible": "Fair, and every rule holds",
+      "relaxed": "Done, with a few rules bent",
+      "infeasible": "These rules can't all hold"
+    },
+    "fairness": {
+      "F1": "Total days",
+      "F2": "Weekend days",
+      "F3": "Public holidays"
+    },
+    "conflicts": {
+      "notEnoughPeople": "On {date}, {available, plural, =0 {nobody is free} one {only # person is free} other {only # people are free}}, but {required, plural, one {# is} other {# are}} needed.",
+      "nobodyAvailable": "{name} is unavailable every single day. Even superheroes take one shift."
+    },
+    "fixes": {
+      "lowerCoverage": "Need {required, plural, =0 {nobody} one {# person} other {# people}} on {date}"
+    },
+    "stub": "Placeholder schedule (round-robin). The real solver is on its way."
+  },
+  "emails": {
+    "footer": "Fillmark · fair schedules for teams of equals",
+    "footerWhy": "You're getting this because someone added you to {team} on Fillmark.",
+    "signIn": {
+      "subject": "Your Fillmark code: {code}",
+      "preview": "Your sign-in code is {code}.",
+      "heading": "Here's your code",
+      "body": "Type this code where you left off, or use the button. It works once and expires in an hour.",
+      "cta": "Sign in to Fillmark"
+    },
+    "invite": {
+      "subject": "{inviter} invited you to plan {year} with {team}",
+      "preview": "Paint your year in about five minutes.",
+      "heading": "{team} is planning {year}",
+      "body": "{inviter} is building a fair schedule for the whole team. Mark the days you can't work, would love to, or would rather not. It takes about five minutes.",
+      "cta": "Paint my year"
+    }
+  },
+  "errors": {
+    "notFoundTitle": "This page took a day off",
+    "notFoundBody": "We couldn't find what you were looking for. It may have moved, or you may not have access.",
+    "genericTitle": "Something went sideways",
+    "genericBody": "It's not you, it's us. Try again in a moment."
+  }
+}

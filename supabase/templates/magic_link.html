@@ -1,0 +1,91 @@
+<!doctype html>
+<!--
+  Supabase Auth email (magic link + 6-digit code in one). Paste into
+  Dashboard > Authentication > Email Templates for both "Magic Link" and "Confirm signup".
+  Copy mirrors messages/en.json "emails.signIn" (Supabase templates can't read it).
+-->
+<html lang="en">
+  <body
+    style="
+      margin: 0;
+      padding: 32px 0;
+      background: #fbfaf7;
+      font-family:
+        Geist,
+        Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        &quot;Segoe UI&quot;,
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif;
+    "
+  >
+    <div style="max-width: 520px; margin: 0 auto; padding: 0 16px">
+      <p style="font-size: 15px; font-weight: 600; color: #1d1b26; margin: 0 0 20px">
+        <span
+          style="
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            background: #4b36c4;
+            vertical-align: -3px;
+            margin-right: 8px;
+          "
+        ></span
+        >Fillmark
+      </p>
+      <div
+        style="background: #ffffff; border: 1px solid #ebe8e1; border-radius: 14px; padding: 28px"
+      >
+        <h1
+          style="
+            font-size: 22px;
+            line-height: 28px;
+            font-weight: 600;
+            color: #1d1b26;
+            margin: 0 0 12px;
+          "
+        >
+          Here's your code
+        </h1>
+        <p style="font-size: 15px; line-height: 24px; color: #5f5c6b; margin: 0 0 16px">
+          Type this code where you left off, or use the button. It works once and expires in an
+          hour.
+        </p>
+        <p
+          style="
+            font-size: 32px;
+            letter-spacing: 8px;
+            font-weight: 600;
+            color: #1d1b26;
+            margin: 0 0 20px;
+            font-family: &quot;Geist Mono&quot;, ui-monospace, Menlo, monospace;
+          "
+        >
+          {{ .Token }}
+        </p>
+        <a
+          href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}"
+          style="
+            display: inline-block;
+            background: #4b36c4;
+            color: #ffffff;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            padding: 12px 20px;
+            text-decoration: none;
+          "
+        >
+          Sign in to Fillmark
+        </a>
+      </div>
+      <p style="font-size: 12px; line-height: 18px; color: #5f5c6b; margin: 24px 0 0">
+        Didn't ask for this? Ignore it; nothing happens without the code.
+      </p>
+    </div>
+  </body>
+</html>

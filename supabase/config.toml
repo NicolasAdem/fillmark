@@ -1,0 +1,51 @@
+# Local Supabase (`npx supabase start`). Hosted projects: mirror the [auth] settings in the
+# dashboard (docs/DEPLOY.md). Unlisted keys use Supabase CLI defaults.
+project_id = "fillmark"
+
+[api]
+port = 54321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+# Seeding is done by `pnpm db:seed` (it creates auth users through the admin API).
+enabled = false
+
+[studio]
+port = 54323
+
+[inbucket]
+# Local inbox for magic links / codes: http://localhost:54324
+enabled = true
+port = 54324
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/**", "https://fillmark.ai/**"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+double_confirm_changes = true
+# Passwordless: one email carries both the magic link and the 6-digit code.
+otp_length = 6
+otp_expiry = 3600
+max_frequency = "30s"
+
+[auth.email.template.magic_link]
+subject = "Your Fillmark code: {{ .Token }}"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.confirmation]
+subject = "Your Fillmark code: {{ .Token }}"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.rate_limit]
+email_sent = 30
