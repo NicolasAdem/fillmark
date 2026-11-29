@@ -459,7 +459,15 @@ export function Painter(props: PainterProps) {
 
       {/* One reserved line for notes, so painting never pushes the canvas around. */}
       {locked ? null : (
-        <div className="flex items-start md:min-h-12" data-testid="painter-notes">
+        <div
+          className={cn(
+            "items-start md:flex md:min-h-12",
+            capText || showNudge || committedSummary.total === 0 || patterns.length
+              ? "flex"
+              : "hidden",
+          )}
+          data-testid="painter-notes"
+        >
           {capText ? (
             <InlineNote tone="warn" className="w-full">
               <span data-testid="pn-cap">{capText}</span>
