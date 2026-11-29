@@ -150,6 +150,11 @@ export function dreamTeamRows() {
     coverage_holiday: 1,
     status: "collecting",
     created_by: null,
+    created_at: "2026-11-15T12:00:00Z",
+    deleted_at: null,
+    deleted_by: null,
+    previous_team_id: null,
+    history: {},
   };
   const members: MemberRow[] = DREAM_TEAM_PEOPLE.map((p, i) => ({
     id: p.id,
@@ -161,6 +166,7 @@ export function dreamTeamRows() {
     submitted_at: i < 2 ? "2026-11-20T09:30:00Z" : null,
     joined_at: "2026-11-15T12:00:00Z",
     invite_token_hash: null,
+    invited_at: "2026-11-15T12:00:00Z",
   }));
   const marks = dreamTeamAvailability();
   const availability: AvailabilityRow[] = DREAM_TEAM_PEOPLE.flatMap((p) =>

@@ -10,6 +10,7 @@ import { DEMO_TEAM_ID, dreamTeamRows } from "@/lib/fixtures/dream-team";
 import { getPublicHolidays } from "@/lib/holidays";
 import { hashToken, newToken } from "@/lib/tokens";
 import type {
+  Json,
   ActivityRow,
   AvailabilityRow,
   CoverageOverrideRow,
@@ -24,7 +25,7 @@ import { diffRecords } from "./activity";
 import { DbError } from "./result";
 import { statusAfterReview } from "./review";
 import type { Store } from "./store";
-import type { MemberSummary } from "./types";
+import type { MemberSummary, NextYearPlan } from "./types";
 
 export const LOCAL_USER_COOKIE = "fm_local_user";
 
@@ -172,6 +173,7 @@ export function localStore(): Store {
 
     async getTeam(teamId) {
       const d = db();
+      purgeExpired(d);
       const team = d.teams.get(teamId);
       if (!team) return null;
       if (teamId === DEMO_TEAM_ID) return team;
@@ -196,6 +198,11 @@ export function localStore(): Store {
         coverage_holiday: input.coverage.holiday,
         status: "collecting",
         created_by: userId,
+        created_at: new Date().toISOString(),
+        deleted_at: null,
+        deleted_by: null,
+        previous_team_id: null,
+        history: {},
       });
       const memberId = randomUUID();
       d.members.set(memberId, {
@@ -208,6 +215,7 @@ export function localStore(): Store {
         submitted_at: null,
         joined_at: new Date().toISOString(),
         invite_token_hash: null,
+        invited_at: new Date().toISOString(),
       });
       await log(d, id, "team.created", { name: input.name.trim() });
       return id;
@@ -254,6 +262,7 @@ export function localStore(): Store {
         submitted_at: null,
         joined_at: null,
         invite_token_hash: inviteHash(token),
+        invited_at: new Date().toISOString(),
       });
       await log(d, teamId, "member.invited", { member_id: id, name: who.name.trim() });
       return { memberId: id, token };
@@ -277,9 +286,8 @@ export function localStore(): Store {
       const m = d.members.get(memberId);
       if (!m) return;
       await requireMember(d, m.team_id);
-      d.members.delete(memberId);
-      d.availability = d.availability.filter((a) => a.member_id !== memberId);
       await log(d, m.team_id, "member.removed", { member_id: memberId, name: m.name });
+      dropMember(d, memberId);
     },
 
     async invitePreview(token) {
@@ -543,7 +551,7 @@ export function localStore(): Store {
       const feed = d.feeds.find((f) => f.token_hash === tokenHash && !f.revoked_at);
       const member = feed && d.members.get(feed.member_id);
       const team = member && d.teams.get(member.team_id);
-      if (!member || !team) return null;
+      if (!member || !team || team.deleted_at) return null;
       const schedule =
         d.schedules
           .filter((s) => s.team_id === team.id && s.status === "approved")
@@ -595,6 +603,7 @@ export function localStore(): Store {
       }
 
       const review: ReviewRow = {
+        id: d.seq++,
         schedule_id: scheduleId,
         member_id: actor.id,
         decision: input.decision,
@@ -659,7 +668,307 @@ export function localStore(): Store {
       await requireMember(d, teamId);
       await log(d, teamId, action, details);
     },
+
+    /* ---------------------------- v1.3 (launch) ---------------------------- */
+
+    async listMyTeams() {
+      const d = db();
+      purgeExpired(d);
+      const email = await sessionEmail();
+      if (!email) return [];
+      return [...d.members.values()]
+        .filter((m) => m.email === email && m.team_id !== DEMO_TEAM_ID)
+        .flatMap((m) => {
+          const team = d.teams.get(m.team_id);
+          return team ? [{ team, memberId: m.id, joined: true }] : [];
+        });
+    },
+
+    async claimInvites() {
+      const d = db();
+      const email = await sessionEmail();
+      if (!email) throw new DbError("not_signed_in");
+      const userId = userIdFor(d, email);
+      let n = 0;
+      for (const m of d.members.values()) {
+        if (m.user_id || m.email !== email || d.teams.get(m.team_id)?.deleted_at) continue;
+        d.members.set(m.id, {
+          ...m,
+          user_id: userId,
+          joined_at: m.joined_at ?? new Date().toISOString(),
+        });
+        await log(d, m.team_id, "member.joined", { member_id: m.id });
+        n++;
+      }
+      return n;
+    },
+
+    async leaveTeam(teamId) {
+      requireWritable(teamId);
+      const d = db();
+      const actor = await requireMember(d, teamId);
+      await log(d, teamId, "member.left", { member_id: actor.id, name: actor.name });
+      dropMember(d, actor.id);
+      if (!membersOf(d, teamId).length) dropTeam(d, teamId);
+    },
+
+    async deleteTeam(teamId, confirmName) {
+      requireWritable(teamId);
+      const d = db();
+      const actor = await requireMember(d, teamId);
+      const team = d.teams.get(teamId);
+      if (!team) throw new DbError("not_a_member");
+      if (team.deleted_at) return;
+      if (confirmName.trim().toLowerCase() !== team.name.trim().toLowerCase()) {
+        throw new DbError("name_mismatch");
+      }
+      d.teams.set(teamId, {
+        ...team,
+        deleted_at: new Date().toISOString(),
+        deleted_by: actor.name,
+      });
+      await log(d, teamId, "team.deleted", {});
+    },
+
+    async restoreTeam(teamId) {
+      requireWritable(teamId);
+      const d = db();
+      await requireMember(d, teamId);
+      const team = d.teams.get(teamId);
+      if (!team?.deleted_at) return;
+      if (Date.now() - Date.parse(team.deleted_at) > RESTORE_WINDOW_MS)
+        throw new DbError("too_late");
+      d.teams.set(teamId, { ...team, deleted_at: null, deleted_by: null });
+      await log(d, teamId, "team.restored", {});
+    },
+
+    async planNextYear(teamId, history) {
+      requireWritable(teamId);
+      const d = db();
+      const actor = await requireMember(d, teamId);
+      const old = d.teams.get(teamId);
+      if (!old) throw new DbError("not_a_member");
+      if (old.deleted_at) throw new DbError("team_deleted");
+      if (old.status !== "approved") throw new DbError("not_approved");
+      if ([...d.teams.values()].some((t) => t.previous_team_id === teamId && !t.deleted_at)) {
+        throw new DbError("already_planned");
+      }
+      const id = randomUUID();
+      const now = new Date().toISOString();
+      d.teams.set(id, {
+        ...old,
+        id,
+        year: old.year + 1,
+        status: "collecting",
+        created_by: actor.user_id ?? userIdFor(d, actor.email),
+        created_at: now,
+        deleted_at: null,
+        deleted_by: null,
+        previous_team_id: teamId,
+        history,
+      });
+      const people: NextYearPlan["people"] = [];
+      for (const m of membersOf(d, teamId)) {
+        const newId = randomUUID();
+        const mine = m.id === actor.id;
+        const token = mine ? null : newToken();
+        d.members.set(newId, {
+          ...m,
+          id: newId,
+          team_id: id,
+          user_id: mine ? m.user_id : null,
+          submitted_at: null,
+          joined_at: mine ? now : null,
+          invite_token_hash: token ? inviteHash(token) : null,
+          invited_at: now,
+        });
+        people.push({ oldMemberId: m.id, newMemberId: newId, email: m.email, name: m.name, token });
+      }
+      await log(d, id, "team.created", { name: old.name, previous_team_id: teamId });
+      await log(d, teamId, "team.next_year", { team_id: id, year: old.year + 1 });
+      return { teamId: id, people };
+    },
+
+    async teamYears(teamId) {
+      const d = db();
+      const email = await sessionEmail();
+      if (!email || !(await me(d, teamId))) return [];
+      const chain = new Map<string, TeamRow>();
+      for (let t = d.teams.get(teamId); t && !chain.has(t.id);) {
+        chain.set(t.id, t);
+        t = t.previous_team_id ? d.teams.get(t.previous_team_id) : undefined;
+      }
+      for (let id: string | undefined = teamId; id;) {
+        const next = [...d.teams.values()].find((t) => t.previous_team_id === id && !t.deleted_at);
+        if (!next || chain.has(next.id)) break;
+        chain.set(next.id, next);
+        id = next.id;
+      }
+      return [...chain.values()]
+        .filter((t) => !t.deleted_at && membersOf(d, t.id).some((m) => m.email === email))
+        .sort((a, b) => a.year - b.year)
+        .map((t) => ({ teamId: t.id, year: t.year, name: t.name, joined: true }));
+    },
+
+    async exportMyData() {
+      const d = db();
+      const email = await sessionEmail();
+      if (!email) throw new DbError("not_signed_in");
+      const teams = [...d.members.values()]
+        .filter((m) => m.email === email && m.team_id !== DEMO_TEAM_ID)
+        .flatMap((m) => {
+          const t = d.teams.get(m.team_id);
+          if (!t) return [];
+          const versions = new Map(d.schedules.map((s) => [s.id, s.version]));
+          return [
+            {
+              team: {
+                id: t.id,
+                name: t.name,
+                year: t.year,
+                country: t.country,
+                region: t.region,
+                status: t.status,
+                created_at: t.created_at,
+                deleted_at: t.deleted_at,
+              },
+              you: {
+                member_id: m.id,
+                name: m.name,
+                email: m.email,
+                color: m.color,
+                invited_at: m.invited_at,
+                joined_at: m.joined_at,
+                homework_done_at: m.submitted_at,
+              },
+              availability: d.availability
+                .filter((a) => a.member_id === m.id)
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .map((a) => ({ date: a.date, state: a.state })),
+              reviews: d.reviews
+                .filter((r) => r.member_id === m.id)
+                .map((r) => ({
+                  schedule_version: versions.get(r.schedule_id) ?? null,
+                  decision: r.decision,
+                  reason: r.reason_category,
+                  comment: r.comment,
+                  at: r.created_at,
+                })),
+              calendar_links: d.feeds
+                .filter((f) => f.member_id === m.id)
+                .map((f) => ({ created_at: f.created_at, revoked_at: f.revoked_at })),
+              activity: d.activity
+                .filter((a) => a.member_id === m.id)
+                .map((a) => ({ action: a.action, details: a.details, at: a.created_at })),
+            },
+          ];
+        });
+      return { teams } as unknown as Json;
+    },
+
+    async deleteMyAccountData() {
+      const d = db();
+      const email = await sessionEmail();
+      if (!email) throw new DbError("not_signed_in");
+      for (const m of [...d.members.values()].filter(
+        (x) => x.email === email && x.team_id !== DEMO_TEAM_ID,
+      )) {
+        for (const a of d.activity) {
+          if (a.team_id === m.team_id && a.details.member_id === m.id) {
+            const rest = { ...a.details };
+            delete rest.name;
+            a.details = { ...rest, member_id: null };
+          }
+          if (a.member_id === m.id) a.member_id = null;
+        }
+        if (membersOf(d, m.team_id).length <= 1) {
+          dropTeam(d, m.team_id);
+        } else {
+          dropMember(d, m.id);
+          d.activity.push({
+            id: d.seq++,
+            team_id: m.team_id,
+            member_id: null,
+            action: "member.left",
+            details: {},
+            created_at: new Date().toISOString(),
+          });
+        }
+      }
+      d.users.delete(email);
+    },
   };
+}
+
+const RESTORE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Mirrors the database: a member's availability and feeds go with them, their reviews stay
+ * anonymised, and a draft everyone left has approved becomes approved.
+ */
+function dropMember(d: LocalDb, memberId: string) {
+  const m = d.members.get(memberId);
+  if (!m) return;
+  d.members.delete(memberId);
+  d.availability = d.availability.filter((a) => a.member_id !== memberId);
+  d.feeds = d.feeds.filter((f) => f.member_id !== memberId);
+  for (const r of d.reviews) if (r.member_id === memberId) r.member_id = null;
+  for (const a of d.activity) if (a.member_id === memberId) a.member_id = null;
+  const draft = d.schedules
+    .filter((s) => s.team_id === m.team_id && s.status === "draft")
+    .sort((a, b) => b.version - a.version)[0];
+  const members = membersOf(d, m.team_id);
+  if (!draft || !members.length) return;
+  const next = statusAfterReview(
+    draft.status,
+    members,
+    d.reviews.filter((r) => r.schedule_id === draft.id),
+  );
+  if (next === "approved") {
+    draft.status = "approved";
+    const team = d.teams.get(m.team_id);
+    if (team) d.teams.set(team.id, { ...team, status: "approved" });
+    d.activity.push({
+      id: d.seq++,
+      team_id: m.team_id,
+      member_id: null,
+      action: "schedule.approved",
+      details: { schedule_id: draft.id },
+      created_at: new Date().toISOString(),
+    });
+  }
+}
+
+/** Hard delete (purge): everything that belongs to the team goes. */
+function dropTeam(d: LocalDb, teamId: string) {
+  const memberIds = new Set(membersOf(d, teamId).map((m) => m.id));
+  const scheduleIds = new Set(d.schedules.filter((s) => s.team_id === teamId).map((s) => s.id));
+  d.teams.delete(teamId);
+  for (const id of memberIds) d.members.delete(id);
+  d.availability = d.availability.filter((a) => !memberIds.has(a.member_id));
+  d.feeds = d.feeds.filter((f) => !memberIds.has(f.member_id));
+  d.holidays = d.holidays.filter((h) => h.team_id !== teamId);
+  d.coverageOverrides = d.coverageOverrides.filter((o) => o.team_id !== teamId);
+  d.rules = d.rules.filter((r) => r.team_id !== teamId);
+  d.schedules = d.schedules.filter((s) => s.team_id !== teamId);
+  d.reviews = d.reviews.filter((r) => !scheduleIds.has(r.schedule_id));
+  d.activity = d.activity.filter((a) => a.team_id !== teamId);
+  for (const t of d.teams.values()) if (t.previous_team_id === teamId) t.previous_team_id = null;
+}
+
+/** Local mode has no cron: teams deleted more than 7 days ago are purged on access. */
+function purgeExpired(d: LocalDb, now = Date.now()) {
+  for (const t of [...d.teams.values()]) {
+    if (t.deleted_at && now - Date.parse(t.deleted_at) > RESTORE_WINDOW_MS) dropTeam(d, t.id);
+  }
+}
+
+/** Local mode's daily job (tests): purge expired deletions. Returns how many teams went. */
+export function localPurge(now = Date.now()): number {
+  const d = db();
+  const before = d.teams.size;
+  purgeExpired(d, now);
+  return before - d.teams.size;
 }
 
 /** Run the demo story's builder once for this in-memory database (lib/data/demo.ts). */

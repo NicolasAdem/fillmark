@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { ErrorReporter } from "@/components/ui/error-reporter";
 import { sharedMessages } from "@/lib/i18n/client-messages";
 import { GeistMono, GeistSans } from "./fonts";
 import { Providers } from "./providers";
@@ -54,6 +55,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <NextIntlClientProvider messages={sharedMessages(messages)}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
+        {/* Browser errors -> /api/client-errors -> Sentry, only when SENTRY_DSN is set. */}
+        {process.env.SENTRY_DSN ? <ErrorReporter /> : null}
       </body>
     </html>
   );

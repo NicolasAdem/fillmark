@@ -38,7 +38,11 @@ export async function ChangesBanner({
       <MessageSquareWarning className="size-5 shrink-0 text-state-pn-ink" aria-hidden />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-sm font-medium text-pretty">
-          {t("banner.text", { name: rejection.name, comment: rejection.comment, next })}
+          {t("banner.text", {
+            name: rejection.name || t("formerMember"),
+            comment: rejection.comment,
+            next,
+          })}
         </p>
         {rejection.reason ? (
           <p className="text-xs text-muted-foreground">

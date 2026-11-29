@@ -74,7 +74,8 @@
     "demoBanner": "Demo mode: you're looking at the Dream Team sample. Connect Supabase to use real data.",
     "backToHome": "Back to Fillmark",
     "localBanner": "Local mode: data lives in memory and sign-in is simulated. Connect Supabase to keep it.",
-    "settings": "Team settings"
+    "settings": "Team settings",
+    "myTeams": "Your teams"
   },
   "newTeam": {
     "title": "Start a team",
@@ -140,6 +141,11 @@
       "title": "{team} is live.",
       "body": "Two minutes, as promised.",
       "failed": "We couldn't email {names}. You can resend from team settings."
+    },
+    "paused": {
+      "title": "New teams are paused for a moment",
+      "body": "We're not taking new teams right now. Existing teams work as usual, and sign-in still works. Try again soon.",
+      "signIn": "Sign in to my teams"
     }
   },
   "join": {
@@ -924,7 +930,8 @@
     },
     "demoStory": {
       "benComment": "My sister's wedding is on {date} and version 1 has me on call that weekend. I've marked the Saturday and Sunday unavailable. Could we run it again?"
-    }
+    },
+    "formerMember": "Someone who has since left"
   },
   "solver": {
     "status": {
@@ -1041,6 +1048,22 @@
         "body": "{from} would like your eyes on version {version} of {team}'s {year} schedule. Two minutes: look, then approve or ask for changes.",
         "cta": "Review the schedule",
         "aside": "Whatever you decide, the others will see it. No rush, but no pressure to love it either."
+      },
+      "homeworkAuto": {
+        "subject": "{team}'s {year} schedule is waiting on your days",
+        "preview": "Five minutes, no spreadsheet.",
+        "heading": "A gentle reminder, {name}",
+        "body": "{team} is building its {year} schedule, and your days aren't in yet. Paint the days you can't work (and the ones you'd love to), then press Homework done. Five minutes, no spreadsheet.",
+        "cta": "Paint my year",
+        "aside": "We send at most two of these. Already done? Ignore this one."
+      },
+      "reviewAuto": {
+        "subject": "{team}'s {year} draft still needs your verdict",
+        "preview": "Look, then approve or ask for changes.",
+        "heading": "Your verdict, {name}",
+        "body": "Version {version} of {team}'s {year} schedule has been waiting a couple of days. It's final once everyone approves, so yours is the one that counts. Two minutes: look, then approve or ask for changes.",
+        "cta": "Review the schedule",
+        "aside": "We send at most two of these. If something's off, asking for changes is exactly what the button is for."
       }
     },
     "draftReady": {
@@ -1065,6 +1088,14 @@
       "body": "Everyone approved version {version}, so it's final. Add it to your calendar once and it stays up to date.",
       "cta": "See the schedule",
       "calendar": "Add it to your calendar"
+    },
+    "teamDeleted": {
+      "subject": "{name} deleted {team} ({year})",
+      "preview": "You can undo it until {until}.",
+      "heading": "{name} deleted {team}",
+      "body": "{name} deleted the team {team} and its {year} schedule. If that's what you all agreed, there's nothing to do: it disappears for good after {until}. If it's a surprise, anyone on the team can undo it until then.",
+      "cta": "Open the team to undo",
+      "aside": "After {until} the team, its schedules and everyone's painted days are deleted for good."
     }
   },
   "errors": {
@@ -1093,7 +1124,18 @@
       "too_soon": "Give it a moment before trying again.",
       "code_wrong": "That code didn't work. Check it, or ask for a new one.",
       "patch_not_applicable": "That fix no longer applies.",
-      "unknown": "Something went sideways. Try again in a moment."
+      "unknown": "Something went sideways. Try again in a moment.",
+      "maintenance": "We're doing a little maintenance. Your team is safe; try again in a few minutes.",
+      "signups_paused": "We're not taking new teams for a little while. Existing teams work as usual. Try again soon.",
+      "too_many_codes": "That's a lot of codes for one address. Use the newest one, or try again in an hour.",
+      "too_many_teams": "That's the daily limit for new teams. Your existing teams are all still there; try again tomorrow.",
+      "too_many_invites": "This team has sent 50 invites today, which is the daily limit. Try again tomorrow.",
+      "rate_limited": "Easy there. Give it a minute and try again.",
+      "name_mismatch": "That's not quite the team name. Type it exactly as shown.",
+      "too_late": "It's been more than 7 days, so this team is gone for good.",
+      "already_planned": "Next year is already planned. Open it from the year switcher.",
+      "not_approved": "Approve this year's schedule first, then plan the next one.",
+      "team_deleted": "This team is deleted. Undo it from the team page to make changes."
     },
     "signIn": {
       "title": "Check your email",
@@ -1189,6 +1231,41 @@
         "body": "Hi {name}, {from} is finishing {team}'s {year} schedule and is waiting on your availability. It takes about five minutes.",
         "cta": "Paint my year"
       }
+    },
+    "lifecycle": {
+      "leaveTitle": "Leave this team",
+      "leaveBody": "You'll stop getting emails and the next schedule won't include you. Your past reviews stay, without your name.",
+      "leaveButton": "Leave team",
+      "leaveConfirmTitle": "Leave {team}?",
+      "leaveConfirmBody": "Your painted days go with you. If you're the last one here, the team goes too.",
+      "leaveConfirm": "Leave {team}",
+      "left": "You left {team}.",
+      "deleteTitle": "Delete this team",
+      "deleteBody": "Everyone is emailed, and anyone on the team can undo it for 7 days. After that it's gone for good.",
+      "deleteButton": "Delete team",
+      "deleteConfirmTitle": "Delete {team}?",
+      "deleteConfirmBody": "Type the team name to confirm. Everyone on the team will get an email, and anyone can undo it until {date}.",
+      "deleteConfirmLabel": "Team name",
+      "deleteConfirm": "Delete for everyone",
+      "deleted": "{team} is deleted. You can undo it for 7 days.",
+      "deletedTitle": "{team} is deleted",
+      "deletedBody": "{name} deleted this team. It disappears for good on {date}. Changed your mind? Anyone on the team can bring it back until then.",
+      "deletedBodyAnon": "This team was deleted. It disappears for good on {date}. Anyone on the team can bring it back until then.",
+      "undo": "Undo, bring it back",
+      "restored": "{team} is back. Nothing was lost.",
+      "toAccount": "Go to my teams",
+      "dangerTitle": "Leaving or deleting",
+      "planNext": "Plan {year}",
+      "planNextTitle": "Ready for {year}?",
+      "planNextBody": "Same people, same rules, {year}'s public holidays. Everyone gets an invite to paint their days. This year's counts come along as history, so fairness carries over.",
+      "planNextConfirm": "Plan {year}",
+      "planned": "{year} is ready. Invites are on their way.",
+      "plannedPartly": "{year} is ready. We couldn't email {names}; resend from Team settings.",
+      "years": "Years",
+      "yearsAria": "Switch year",
+      "historyTitle": "Last year, for fairness",
+      "historyBody": "Public holidays worked in {year}: {list}. Keep it in mind when you set the holiday rule.",
+      "historyItem": "{name} {count}"
     }
   },
   "export": {
@@ -1307,7 +1384,8 @@
       "fairness": "Fairness",
       "pricing": "Pricing",
       "faq": "FAQ",
-      "cta": "Create your team"
+      "cta": "Create your team",
+      "signIn": "Sign in"
     },
     "hero": {
       "title": "The fair schedule your whole team signs off on.",
@@ -1524,7 +1602,8 @@
       "contact": "Contact",
       "contactEmail": "hello@fillmark.ai",
       "holidays": "Public holiday data from <link>date-holidays</link>, licensed CC-BY-3.0.",
-      "rights": "© {year} Fillmark"
+      "rights": "© {year} Fillmark",
+      "help": "Help"
     },
     "legal": {
       "draft": "Draft for review. This page is written in plain language and has not been reviewed by a lawyer. It will be before we charge anyone.",
@@ -1533,36 +1612,48 @@
       "privacy": {
         "title": "Privacy",
         "meta": "How Fillmark handles your data, in plain language: what we store, where, and how to delete it.",
-        "intro": "Short version: we keep what we need to build your schedule, nothing about patients, and you can have it deleted whenever you like.",
+        "intro": "Short version: we keep what we need to build your team's schedule, nothing about patients, no adverts, no tracking. You can download or delete your data yourself, any time.",
         "sections": {
           "collect": {
             "title": "What we store",
-            "body": "Your name and email address, the team you belong to, the days you mark as unavailable or preferred, your team's rules, and the schedules built from them. If you sign in, we also store the technical details needed to keep you signed in."
+            "body": "Your name and email address, the teams you're on, the days you mark (unavailable, prefer to work, prefer not), your team's rules, the schedules built from them, and your reviews. To keep the service fair for everyone we also count sign-in codes and new teams per address; those counts are stored scrambled (hashed) and deleted after two days."
           },
           "never": {
             "title": "What we never store",
             "body": "Patient data. Fillmark has no place for it and you must not enter any (see the Terms). We never read, copy or change events in your own calendar."
           },
           "where": {
-            "title": "Where it lives",
-            "body": "Your data is stored in a database hosted by Supabase. Emails are sent through Resend. The website runs on Hostinger. These companies process data for us and for no other purpose."
+            "title": "Who processes it for us",
+            "body": "These companies process data for us and for no other purpose:"
           },
           "who": {
             "title": "Who can see it",
-            "body": "People on your team see your name, your schedule and the days you marked. Nobody outside your team can. We don't sell data and we don't show adverts."
+            "body": "People on your team see your name, your schedule, the days you marked and your reviews. Nobody outside your team can. We don't sell data and we don't show adverts."
           },
           "analytics": {
             "title": "Analytics and cookies",
-            "body": "If switched on, the public pages use a privacy-friendly analytics tool that sets no cookies and doesn't track you across sites. Signing in sets the cookie that keeps you signed in."
+            "body": "Any analytics on the public pages are cookie-free and don't follow you across sites, so there's no cookie banner. The only cookie Fillmark sets is the one that keeps you signed in. Your light or dark preference stays in your own browser."
           },
           "delete": {
-            "title": "Deleting your data",
-            "body": "Delete your team in Fillmark and its data is removed. Or write to us and we'll delete your data, or any email you left for updates, within 30 days."
+            "title": "Downloading and deleting",
+            "body": "Everything is self-service from Your teams. Download my data gives you a file with everything we store about you. Leave a team, or delete a team (anyone on it can undo for 7 days, then it's gone for good). Delete my account removes you from every team; your past reviews stay, without your name. Prefer email? Write to hello@fillmark.ai and we'll do it within 30 days."
           },
           "contact": {
             "title": "Questions",
             "body": "Write to hello@fillmark.ai. A person will answer."
+          },
+          "keep": {
+            "title": "How long we keep it",
+            "body": "Your team's data stays until someone deletes the team or you delete your account. Deleted teams are purged 7 days later. We keep encrypted nightly backups for 30 days, so anything deleted is gone from the backups within 30 days too."
           }
+        },
+        "processors": {
+          "supabase": "Supabase: the database and sign-in.",
+          "resend": "Resend: sends sign-in codes, invites and reminders.",
+          "hostinger": "Hostinger: runs the website.",
+          "sentry": "Sentry: error reports. Names, email addresses, codes and links are removed before a report leaves our server.",
+          "plausible": "Plausible: cookie-free visitor counts on the public pages.",
+          "umami": "Umami: cookie-free visitor counts on the public pages."
         }
       },
       "terms": {
@@ -1597,10 +1688,105 @@
           "contact": {
             "title": "Contact",
             "body": "Write to hello@fillmark.ai."
+          },
+          "limits": {
+            "title": "Fair use",
+            "body": "To keep Fillmark fast and free for small teams there are daily limits, for example on new teams, invites and sign-in codes. Normal use never gets near them. We may remove teams that are clearly used for spam or abuse."
+          },
+          "ending": {
+            "title": "Leaving",
+            "body": "You can leave a team, delete a team or delete your account at any time, from inside Fillmark. If we ever close the service we'll tell you at least 30 days before, so you can export your schedules."
           }
         }
       },
       "backAria": "Fillmark home"
+    },
+    "help": {
+      "title": "Help",
+      "meta": "Answers to the questions people ask about Fillmark: sign-in, invites, reminders, next year, leaving and deleting.",
+      "intro": "The short answers. Still stuck? A person reads every email.",
+      "mail": "Email hello@fillmark.ai",
+      "mailSubject": "Fillmark question",
+      "items": {
+        "code": {
+          "q": "My sign-in code hasn't arrived",
+          "a": "It usually takes a few seconds. Check spam or \"Other\", and search for \"Fillmark\". Codes and links last 15 minutes, and only the newest one works, so use the latest email. You can ask for a new one every 30 seconds, up to 5 an hour."
+        },
+        "invite": {
+          "q": "How do I invite someone, or resend an invite?",
+          "a": "Team settings, then Add someone. If they haven't joined yet, press Resend invite next to their name. They can also just sign in with the address you invited: Fillmark adds them to the team."
+        },
+        "reminders": {
+          "q": "Will people be reminded?",
+          "a": "Yes, automatically. Anyone who hasn't pressed Homework done gets a reminder 3 and 7 days after their invite, and anyone who hasn't reviewed a draft gets one 2 and 4 days after it's ready. Never more than two of each. You can also press Nudge on the team home."
+        },
+        "equal": {
+          "q": "Who's in charge of the team?",
+          "a": "Everyone, equally. Anyone on the team can change the rules, add or remove people, generate a new version, plan next year or delete the team. Every change shows who made it."
+        },
+        "changes": {
+          "q": "Someone asked for changes. Now what?",
+          "a": "Painting reopens. Adjust the rules or days that caused it, then press Generate again. Fillmark keeps everything that wasn't affected, so the new version only moves what it has to."
+        },
+        "remove": {
+          "q": "Someone left the hospital. How do I remove them?",
+          "a": "Team settings, then the remove button next to their name. Their painted days go with them, and the next version won't include them. Their past reviews stay, without their name. To leave yourself, use Leave team at the bottom of Team settings."
+        },
+        "nextYear": {
+          "q": "How do we plan next year?",
+          "a": "Once this year's schedule is approved, press Plan next year on the team home. You get the same people and rules with next year's public holidays, everyone is invited to paint, and this year's holiday counts come along so fairness carries over."
+        },
+        "delete": {
+          "q": "How do I delete a team?",
+          "a": "Team settings, then Delete team, and type the team name to confirm. Everyone on the team gets an email, and anyone can press Undo for 7 days. After that it's gone for good."
+        },
+        "account": {
+          "q": "How do I download or delete my data?",
+          "a": "Sign in and open Your teams. Download my data gives you a JSON file with everything we store about you (each team's Excel export has the schedule). Delete my account removes you from every team. Encrypted backups are kept for 30 days."
+        },
+        "calendar": {
+          "q": "Can I see my shifts in my calendar?",
+          "a": "Yes. Once the schedule is approved, open Export and add the calendar link to Google Calendar, Apple Calendar or Outlook. It updates by itself if a new version is approved."
+        }
+      }
     }
+  },
+  "account": {
+    "title": "Your teams",
+    "subtitle": "Every team you're on, and everything about your account.",
+    "empty": "No teams yet. Start one; it takes about two minutes.",
+    "newTeam": "Start a new team",
+    "open": "Open",
+    "status": {
+      "collecting": "Painting",
+      "generating": "Generating",
+      "review": "In review",
+      "approved": "Approved",
+      "deleted": "Deleted, undo until {date}"
+    },
+    "undo": "Undo",
+    "restored": "{team} is back.",
+    "accountTitle": "Your account",
+    "signedInAs": "Signed in as {email}",
+    "download": "Download my data",
+    "downloadBody": "A JSON file with everything Fillmark stores about you. The schedule itself is in each team's Excel export.",
+    "signOut": "Sign out",
+    "deleteTitle": "Delete my account",
+    "deleteBody": "You'll leave every team (a team you're alone on goes with you). Your past reviews stay, without your name. This can't be undone.",
+    "deleteButton": "Delete my account",
+    "deleteConfirmTitle": "Delete your account?",
+    "deleteConfirmBody": "Type your email address to confirm. You'll be signed out straight away.",
+    "deleteConfirmLabel": "Your email",
+    "deleteConfirm": "Delete my account",
+    "deleteMismatch": "That's not your email address. Type it exactly.",
+    "deleted": "Your account is deleted. Thanks for using Fillmark.",
+    "help": "Questions? Read the help page or write to hello@fillmark.ai."
+  },
+  "maintenance": {
+    "title": "We're doing maintenance",
+    "body": "Fillmark is getting a quick tune-up. Your teams and schedules are safe. Try again in a few minutes.",
+    "demo": "Meanwhile, the sample team works as usual.",
+    "openDemo": "Open the sample team",
+    "contact": "Something urgent? Write to hello@fillmark.ai."
   }
 }

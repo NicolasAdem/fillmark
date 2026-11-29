@@ -12,6 +12,9 @@ export async function SiteFooter() {
           <p className="text-sm text-pretty text-muted-foreground">{t("tagline")}</p>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <Link href="/help" className="text-muted-foreground hover:text-foreground">
+            {t("help")}
+          </Link>
           <Link href="/privacy" className="text-muted-foreground hover:text-foreground">
             {t("privacy")}
           </Link>

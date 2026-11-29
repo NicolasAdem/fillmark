@@ -147,6 +147,26 @@ export interface TeamRow {
   coverage_holiday: number;
   status: TeamStatus;
   created_by: UUID | null;
+  /** v1.3 */
+  created_at: Timestamp;
+  /** v1.3: soft delete. Undo within 7 days (restore_team); the daily cron purges after that. */
+  deleted_at: Timestamp | null;
+  /** v1.3: name of the person who deleted the team (shown on the "Undo" page). */
+  deleted_by: string | null;
+  /** v1.3: the team for the year before (made with "Plan {year+1}"). */
+  previous_team_id: UUID | null;
+  /** v1.3: last year's counts, for fairness notes. `{}` when there is no previous year. */
+  history: TeamHistory;
+}
+
+/** v1.3: what a next-year team remembers about the year before (keyed by email). */
+export interface TeamHistory {
+  previous?: {
+    teamId: UUID;
+    year: number;
+    version: number;
+    byEmail: Record<string, { name: string; total: number; weekends: number; holidays: number }>;
+  };
 }
 
 export interface MemberRow {
@@ -163,6 +183,8 @@ export interface MemberRow {
   joined_at: Timestamp | null;
   /** sha256 hex of the invite token. The raw token only ever exists in the invite email. */
   invite_token_hash: string | null;
+  /** v1.3: when they were invited (homework reminders count from it). */
+  invited_at: Timestamp;
 }
 
 export interface AvailabilityRow {
@@ -226,8 +248,11 @@ export interface RulesSnapshot {
 }
 
 export interface ReviewRow {
+  /** v1.3: surrogate key (reviews outlive their author). */
+  id: number;
   schedule_id: UUID;
-  member_id: UUID;
+  /** v1.3: null once the author left the team or deleted their account (anonymised). */
+  member_id: UUID | null;
   decision: ReviewDecision;
   reason_category: ReasonCategory | null;
   /** Required (non-blank) when decision = "changes". */
@@ -275,6 +300,12 @@ export type ActivityAction =
   | "review.approved"
   | "review.changes"
   | "schedule.approved"
+  // v1.3
+  | "member.left"
+  | "team.deleted"
+  | "team.restored"
+  | "team.next_year"
+  | "reminder.sent"
   | (string & {});
 
 export interface ActivityRow {

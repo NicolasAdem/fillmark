@@ -8,7 +8,7 @@ import { ensureDemoSchedules } from "@/lib/data/demo";
 import { getStore } from "@/lib/data/store";
 import type { FeedBundle, MemberSummary } from "@/lib/data/types";
 import { DEMO_TEAM_ID } from "@/lib/fixtures/dream-team";
-import { isSupabaseConfigured } from "@/lib/env";
+import { backendMode } from "@/lib/env";
 import { hashToken } from "@/lib/tokens";
 import type { TeamRow } from "@/lib/types";
 import { toExportInput } from "./input";
@@ -28,7 +28,8 @@ export async function loadExport(teamId: string): Promise<LoadedExport> {
   await ensureDemoSchedules(teamId);
   const store = getStore(teamId);
   const team = await store.getTeam(teamId);
-  if (!team) return { ok: false, reason: "not_found" };
+  // Deleted teams export nothing until someone presses Undo (v1.3).
+  if (!team || team.deleted_at) return { ok: false, reason: "not_found" };
   const [members, holidays, approved, me] = await Promise.all([
     store.listMembers(teamId),
     store.listHolidays(teamId),
@@ -67,9 +68,12 @@ export type LoadedFeed =
 export async function loadFeed(token: string): Promise<LoadedFeed> {
   await ensureDemoSchedules(DEMO_TEAM_ID); // demo links read the demo's approved v2
   const hash = hashToken(token);
-  let bundle: FeedBundle | null = await getStore().resolveFeed(hash);
+  const mode = backendMode();
+  // Maintenance (production without Supabase): only demo links resolve.
+  let bundle: FeedBundle | null =
+    mode === "maintenance" ? null : await getStore().resolveFeed(hash);
   // Demo-team links live in the in-memory store even when Supabase is configured.
-  if (!bundle && isSupabaseConfigured()) bundle = await getStore(DEMO_TEAM_ID).resolveFeed(hash);
+  if (!bundle && mode !== "local") bundle = await getStore(DEMO_TEAM_ID).resolveFeed(hash);
   if (!bundle) return { ok: false };
 
   const { schedule } = bundle;

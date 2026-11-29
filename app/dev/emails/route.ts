@@ -1,10 +1,10 @@
 /**
  * Dev-only email index: every template with its subject, as HTML or plain text.
- * 404 whenever Supabase is configured, so a real deployment never exposes it.
+ * 404 on a real deployment (production build, APP_URL not localhost), whatever else is set.
  */
 import { NextResponse } from "next/server";
 import { EMAIL_TEMPLATES } from "@/lib/email/registry";
-import { isSupabaseConfigured } from "@/lib/env";
+import { devToolsAllowed } from "@/lib/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
 export function GET() {
-  if (isSupabaseConfigured()) return new NextResponse(null, { status: 404 });
+  if (!devToolsAllowed()) return new NextResponse(null, { status: 404 });
   const rows = EMAIL_TEMPLATES.map(
     (e) =>
       `<li><strong>${esc(e.name)}</strong> <span>${esc(e.subject)}</span> ` +

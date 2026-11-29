@@ -37,20 +37,33 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
   // HTML plus a plain-text alternative from the same template: some clients (and spam
   // filters) want both.
   const { html, text } = await renderEmail(input.react);
-  const { data, error } = await client.emails.send(
-    {
-      from: serverEnv.emailFrom(),
-      to: input.to,
-      subject: input.subject,
-      html,
-      text,
-      replyTo: input.replyTo,
-    },
-    input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined,
-  );
-  if (error) {
-    console.error("[email] send failed", error);
+  // Resend allows a few requests per second per account: on a 429, wait and retry.
+  for (let attempt = 0; ; attempt++) {
+    const { data, error } = await client.emails.send(
+      {
+        from: serverEnv.emailFrom(),
+        to: input.to,
+        subject: input.subject,
+        html,
+        text,
+        replyTo: input.replyTo ?? REPLY_TO,
+      },
+      input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined,
+    );
+    if (!error) return { ok: true, id: data?.id ?? null };
+    if (isRateLimit(error) && attempt < 3) {
+      await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+      continue;
+    }
+    // Never log the recipient: the error name and message are enough to debug.
+    console.error("[email] send failed", { name: error.name, message: error.message });
     return { ok: false, error: error.message };
   }
-  return { ok: true, id: data?.id ?? null };
+}
+
+/** Replies reach a person (the founder's inbox), never a no-reply void. */
+const REPLY_TO = "hello@fillmark.ai";
+
+function isRateLimit(error: { name?: string; message?: string; statusCode?: number | null }) {
+  return error.statusCode === 429 || error.name === "rate_limit_exceeded";
 }

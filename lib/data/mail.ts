@@ -7,6 +7,7 @@
  * "sent" for the dev outbox. Callers pass plain data and never touch React.
  */
 import "server-only";
+import { appendFileSync } from "node:fs";
 import { createElement, type ComponentType } from "react";
 import ApprovedEmail, { approvedSubject } from "@/emails/approved";
 import ChangesRequestedEmail, { changesRequestedSubject } from "@/emails/changes-requested";
@@ -14,14 +15,22 @@ import DraftReadyEmail, { draftReadySubject } from "@/emails/draft-ready";
 import InviteEmail, { inviteSubject } from "@/emails/invite";
 import LoginCodeEmail, { loginCodeSubject } from "@/emails/login-code";
 import ReminderEmail, { reminderSubject } from "@/emails/reminder";
+import TeamDeletedEmail, { teamDeletedSubject } from "@/emails/team-deleted";
 import { renderTemplate } from "@/lib/email/render";
 import { sendEmail } from "@/lib/email/send";
-import { isSupabaseConfigured, serverEnv } from "@/lib/env";
+import { backendMode, devToolsAllowed, serverEnv } from "@/lib/env";
 import { getTranslator } from "@/lib/i18n/translator";
 import type { ReasonCategory } from "@/lib/types";
 
 export type OutboxKind =
-  "invite" | "nudge" | "login" | "review-nudge" | "draft-ready" | "changes-requested" | "approved";
+  | "invite"
+  | "nudge"
+  | "login"
+  | "review-nudge"
+  | "draft-ready"
+  | "changes-requested"
+  | "approved"
+  | "team-deleted";
 
 export interface OutboxEntry {
   to: string;
@@ -44,10 +53,21 @@ export function outbox(): OutboxEntry[] {
 }
 
 function remember(entry: Omit<OutboxEntry, "at">) {
-  if (isSupabaseConfigured()) return;
+  if (backendMode() !== "local") return;
   const box = outbox();
   box.push({ ...entry, at: new Date().toISOString() });
   if (box.length > 200) box.splice(0, box.length - 200);
+}
+
+/**
+ * Real-backend e2e only (tests/e2e-real): with E2E_MAIL_LOG=<file> on a NON-production run,
+ * append what was really sent through Resend (and its message id), so the journey can read
+ * the codes and links a person would get. Ignored on a real deployment.
+ */
+function logForE2e(entry: Omit<OutboxEntry, "at">, resendId: string | null) {
+  const file = process.env.E2E_MAIL_LOG;
+  if (!file || !devToolsAllowed()) return;
+  appendFileSync(file, `${JSON.stringify({ ...entry, resendId, at: new Date().toISOString() })}\n`);
 }
 
 export function joinUrl(token: string): string {
@@ -68,7 +88,8 @@ async function deliver<P extends object>(input: {
 }): Promise<boolean> {
   try {
     const { text } = await renderTemplate(input.Component, input.props);
-    remember({ to: input.to, kind: input.kind, subject: input.subject, url: input.url, text });
+    const entry = { to: input.to, kind: input.kind, subject: input.subject, url: input.url, text };
+    remember(entry);
     const res = await sendEmail({
       to: input.to,
       subject: input.subject,
@@ -76,6 +97,7 @@ async function deliver<P extends object>(input: {
       ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
     });
     if (!res.ok) console.warn(`[mail] ${input.kind} failed`, res.error);
+    else logForE2e(entry, res.id);
     return res.ok;
   } catch (err) {
     console.warn(`[mail] ${input.kind} failed`, err);
@@ -283,3 +305,64 @@ export async function sendApproved(
     }),
   );
 }
+
+/* ------------------------------ v1.3 (launch) ----------------------------- */
+
+/** The daily cron's automatic reminder (homework or review). Idempotent per reminder row. */
+export async function sendAutoReminder(input: {
+  to: string;
+  name: string;
+  kind: "homework" | "review";
+  teamId: string;
+  teamName: string;
+  year: number;
+  version?: number;
+  /** Where the button goes (availability, review, or sign-in for someone not joined yet). */
+  url: string;
+  /** reminders.id: the same row never sends twice, even if the cron retries. */
+  reminderId: number;
+}): Promise<boolean> {
+  const props = {
+    topic: input.kind === "homework" ? ("homeworkAuto" as const) : ("reviewAuto" as const),
+    name: input.name,
+    from: "",
+    team: input.teamName,
+    year: input.year,
+    ...(input.version ? { version: input.version } : {}),
+    url: input.url,
+  };
+  return deliver({
+    to: input.to,
+    kind: input.kind === "homework" ? "nudge" : "review-nudge",
+    subject: reminderSubject(props),
+    url: input.url,
+    Component: ReminderEmail,
+    props,
+    idempotencyKey: `reminder:${input.reminderId}`,
+  });
+}
+
+/** Someone deleted the team: everyone hears about it, with the way back. */
+export async function sendTeamDeleted(
+  input: TeamInfo & { to: readonly string[]; byName: string; until: string },
+): Promise<boolean> {
+  const props = {
+    team: input.teamName,
+    year: input.year,
+    name: input.byName,
+    until: input.until,
+    url: teamUrl(input.teamId),
+  };
+  return eachRecipient(input.to, (to) =>
+    deliver({
+      to,
+      kind: "team-deleted",
+      subject: teamDeletedSubject(props),
+      url: props.url,
+      Component: TeamDeletedEmail,
+      props,
+    }),
+  );
+}
+
+export { teamUrl };

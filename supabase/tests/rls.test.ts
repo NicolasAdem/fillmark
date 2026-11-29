@@ -1,64 +1,18 @@
 /**
- * Runs the real migration in PGlite (Postgres compiled to WASM) with a minimal stand-in for
- * Supabase's auth schema and roles, then checks the access model end to end.
+ * The access model end to end. Runs every migration in PGlite (Postgres compiled to WASM)
+ * with a stand-in for Supabase's auth schema, or against the real project with
+ * RLS_TARGET=remote (`pnpm test:db:remote`, see harness.ts).
  */
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
-import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hashToken } from "@/lib/tokens";
+import { openTestDb, type TestDb, type TestUser } from "./harness";
 
-const MIGRATIONS = join(__dirname, "..", "migrations");
-
-const SUPABASE_SHIM = `
-  create role anon nologin;
-  create role authenticated nologin;
-  create role service_role nologin bypassrls;
-  create schema auth;
-  create table auth.users (id uuid primary key, email text);
-  create function auth.uid() returns uuid language sql stable as
-    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  create function auth.jwt() returns jsonb language sql stable as
-    $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
-  grant usage on schema public, auth to anon, authenticated, service_role;
-  create schema if not exists extensions;
-  grant usage on schema extensions to anon, authenticated, service_role;
-  grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
-  -- Supabase grants table privileges to these roles by default; the migration narrows them.
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
-`;
-
-const users = {
-  anna: { id: "00000000-0000-4000-8000-00000000000a", email: "anna@example.com" },
-  ben: { id: "00000000-0000-4000-8000-00000000000b", email: "ben@example.com" },
-  zed: { id: "00000000-0000-4000-8000-00000000000f", email: "zed@example.com" },
-};
-type User = (typeof users)[keyof typeof users];
-
-let db: PGlite;
-
-async function as<T>(user: User | "anon", fn: () => Promise<T>): Promise<T> {
-  if (user === "anon") {
-    await db.exec(`set role anon; set request.jwt.claim.sub = ''; set request.jwt.claims = '{}';`);
-  } else {
-    const claims = JSON.stringify({ sub: user.id, email: user.email, role: "authenticated" });
-    await db.exec(
-      `set role authenticated; set request.jwt.claim.sub = '${user.id}'; set request.jwt.claims = '${claims}';`,
-    );
-  }
-  try {
-    return await fn();
-  } finally {
-    await db.exec(`reset role; set request.jwt.claim.sub = ''; set request.jwt.claims = '{}';`);
-  }
-}
-
-const q = async <R = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
-  (await db.query<R>(sql, params)).rows;
-const one = async <R = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
-  (await q<R>(sql, params))[0]!;
+let t: TestDb;
+let users: { anna: TestUser; ben: TestUser; zed: TestUser };
+const as = <T>(user: TestUser | "anon", fn: () => Promise<T>) => t.as(user, fn);
+const q = <R = Record<string, unknown>>(sql: string, params: unknown[] = []) => t.q<R>(sql, params);
+const one = <R = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
+  t.one<R>(sql, params);
 
 let teamId: string;
 let annaMember: string;
@@ -66,17 +20,13 @@ let benMember: string;
 let benToken: string;
 
 beforeAll(async () => {
-  db = await PGlite.create({ extensions: { pgcrypto } });
-  await db.exec(SUPABASE_SHIM);
-  for (const file of readdirSync(MIGRATIONS)
-    .filter((f) => f.endsWith(".sql"))
-    .sort()) {
-    await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  }
-  await db.exec(`grant all on all tables in schema public to service_role;`);
-  for (const u of Object.values(users)) {
-    await db.query("insert into auth.users (id, email) values ($1, $2)", [u.id, u.email]);
-  }
+  t = await openTestDb();
+  users = { anna: t.user("anna"), ben: t.user("ben"), zed: t.user("zed") };
+  await t.addUsers(Object.values(users));
+}, 120_000);
+
+afterAll(async () => {
+  await t?.cleanup();
 }, 60_000);
 
 describe("migration + RLS", () => {
@@ -106,7 +56,7 @@ describe("migration + RLS", () => {
       ]),
     );
     annaMember = me.id;
-    expect(me.email).toBe("anna@example.com");
+    expect(me.email).toBe(users.anna.email);
   });
 
   it("cannot insert teams or members directly", async () => {
@@ -127,8 +77,8 @@ describe("migration + RLS", () => {
   it("invites with a hashed token and previews it signed-out", async () => {
     const row = await as(users.anna, () =>
       one<{ member_id: string; token: string }>(
-        "select * from public.invite_member($1, 'Ben', 'Ben@Example.com', 'teal')",
-        [teamId],
+        "select * from public.invite_member($1, 'Ben', $2, 'teal')",
+        [teamId, users.ben.email.replace(/^./, (c) => c.toUpperCase())],
       ),
     );
     benMember = row.member_id;
@@ -138,7 +88,7 @@ describe("migration + RLS", () => {
       "select invite_token_hash, email from public.members where id = $1",
       [benMember],
     );
-    expect(stored.email).toBe("ben@example.com");
+    expect(stored.email).toBe(users.ben.email);
     expect(stored.invite_token_hash).toBe(hashToken(benToken));
     expect(stored.invite_token_hash).not.toContain(benToken);
 
@@ -155,7 +105,7 @@ describe("migration + RLS", () => {
   it("outsiders can't invite, read or edit", async () => {
     await expect(
       as(users.zed, () =>
-        q("select * from public.invite_member($1, 'Zed', 'zed@example.com')", [teamId]),
+        q("select * from public.invite_member($1, 'Zed', $2)", [teamId, users.zed.email]),
       ),
     ).rejects.toThrow(/not_a_member/);
     expect(await as(users.zed, () => q("select * from public.teams"))).toHaveLength(0);
@@ -463,7 +413,7 @@ describe("migration + RLS", () => {
     ).not.toBeNull();
 
     // The service role (seed script) is never locked.
-    await db.exec(`update public.teams set status = 'review' where id = '${teamId}'`);
+    await q("update public.teams set status = 'review' where id = $1", [teamId]);
     await q(
       "insert into public.availability (member_id, date, state) values ($1, '2027-04-02', 'U')",
       [benMember],

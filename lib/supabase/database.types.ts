@@ -9,6 +9,7 @@ import type {
   CalendarFeedRow,
   CoverageOverrideRow,
   HolidayRow,
+  Json,
   MemberRow,
   PersonColor,
   ReviewRow,
@@ -43,13 +44,24 @@ export type Database = {
           | "coverage_holiday"
           | "status"
           | "created_by"
+          | "created_at"
+          | "deleted_at"
+          | "deleted_by"
+          | "previous_team_id"
+          | "history"
         >
       >;
       members: Table<
         MemberRow,
         Optional<
           MemberRow,
-          "id" | "user_id" | "color" | "submitted_at" | "joined_at" | "invite_token_hash"
+          | "id"
+          | "user_id"
+          | "color"
+          | "submitted_at"
+          | "joined_at"
+          | "invite_token_hash"
+          | "invited_at"
         >,
         Partial<Pick<MemberRow, "name" | "color" | "submitted_at">>
       >;
@@ -74,7 +86,14 @@ export type Database = {
         >,
         never
       >;
-      reviews: Table<ReviewRow, Optional<ReviewRow, "reason_category" | "comment" | "created_at">>;
+      reviews: Table<
+        ReviewRow,
+        Optional<ReviewRow, "id" | "reason_category" | "comment" | "created_at">
+      >;
+      /** v1.3, service role only: rate_take() writes it, the daily cron prunes it. */
+      rate_events: Table<RateEventRow, Optional<RateEventRow, "id" | "at">, never>;
+      /** v1.3, service role only: the reminder cron's ledger (one row per reminder sent). */
+      reminders: Table<ReminderRow, Optional<ReminderRow, "id" | "sent_at">, never>;
       calendar_feeds: Table<CalendarFeedRow, never, Partial<Pick<CalendarFeedRow, "revoked_at">>>;
       activity: Table<
         ActivityRow,
@@ -122,6 +141,33 @@ export type Database = {
       is_team_member: { Args: { p_team_id: string }; Returns: boolean };
       current_member_id: { Args: { p_team_id: string }; Returns: string | null };
       hash_token: { Args: { token: string }; Returns: string };
+      // v1.3
+      rate_take: {
+        Args: { p_bucket: string; p_key: string; p_max: number; p_window_seconds: number };
+        Returns: number;
+      };
+      claim_invites: { Args: Record<string, never>; Returns: number };
+      leave_team: { Args: { p_team_id: string }; Returns: undefined };
+      delete_team: { Args: { p_team_id: string; p_confirm_name: string }; Returns: string };
+      restore_team: { Args: { p_team_id: string }; Returns: undefined };
+      plan_next_year: {
+        Args: { p_team_id: string; p_history?: Json };
+        Returns: {
+          new_team_id: string;
+          old_member_id: string;
+          new_member_id: string;
+          email: string;
+          name: string;
+          token: string | null;
+        }[];
+      };
+      team_years: {
+        Args: { p_team_id: string };
+        Returns: { team_id: string; year: number; name: string; joined: boolean }[];
+      };
+      export_my_data: { Args: Record<string, never>; Returns: Json };
+      delete_my_account_data: { Args: Record<string, never>; Returns: number };
+      health_ping: { Args: Record<string, never>; Returns: number };
     };
     Enums: {
       team_status: TeamRow["status"];
@@ -147,4 +193,31 @@ export type DbErrorCode =
   | "wrong_team"
   | "team_full"
   /** v1.2: availability or homework changed while the team isn't collecting. */
-  | "team_locked";
+  | "team_locked"
+  // v1.3
+  | "rate_limited"
+  | "name_mismatch"
+  | "too_late"
+  | "already_planned"
+  | "not_approved"
+  | "team_deleted";
+
+/** v1.3: one counted attempt (rate_take). key_hash = sha256("bucket:key"). */
+export interface RateEventRow {
+  id: number;
+  bucket: string;
+  key_hash: string;
+  at: string;
+}
+
+/** v1.3: one reminder email, claimed before it is sent (unique per member/kind/cycle/n). */
+export interface ReminderRow {
+  id: number;
+  team_id: string;
+  member_id: string;
+  kind: "homework" | "review";
+  /** The team id (homework) or the schedule id (review). */
+  cycle: string;
+  n: 1 | 2;
+  sent_at: string;
+}

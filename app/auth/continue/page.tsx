@@ -39,7 +39,7 @@ export default async function ContinuePage({
             <ContinueButton
               tokenHash={token_hash}
               type={type ?? "email"}
-              next={safeNext(next, "/")}
+              next={safeNext(next, "/me")}
             />
           ) : (
             <Button asChild variant="outline">

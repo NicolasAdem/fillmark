@@ -118,7 +118,9 @@ async function buildDemoStory() {
   const req2 = buildGenerateRequest(withLeave, SOLVED_ON);
   const v2 = row(2, "approved", DEMO_TIMES.v2, toScheduleRecord(req2, await solve(req2), snapshot));
 
+  let reviewId = 0;
   const approve = (s: ScheduleRow, memberId: string, at: string): ReviewRow => ({
+    id: ++reviewId,
     schedule_id: s.id,
     member_id: memberId,
     decision: "approve",
@@ -130,6 +132,7 @@ async function buildDemoStory() {
     approve(v1, anna.id, DEMO_TIMES.v1Anna),
     approve(v1, chloe.id, DEMO_TIMES.v1Chloe),
     {
+      id: ++reviewId,
       schedule_id: v1.id,
       member_id: ben.id,
       decision: "changes",

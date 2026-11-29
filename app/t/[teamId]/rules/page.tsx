@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { HistoryNote } from "@/components/team/history-note";
 import type { HolidayItem } from "@/components/team/rules/holidays-panel";
 import { RulesEditor } from "@/components/team/rules/rules-editor";
 import { PageHeader } from "@/components/ui/page-header";
@@ -74,6 +75,7 @@ export default async function RulesPage({ params }: { params: Promise<{ teamId: 
   return (
     <>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <HistoryNote team={team} />
       <RulesEditor
         team={team}
         members={members}

@@ -9,6 +9,7 @@ import DraftReadyEmail, { draftReadySubject } from "@/emails/draft-ready";
 import InviteEmail, { inviteSubject } from "@/emails/invite";
 import LoginCodeEmail, { loginCodeSubject } from "@/emails/login-code";
 import ReminderEmail, { reminderSubject } from "@/emails/reminder";
+import TeamDeletedEmail, { teamDeletedSubject } from "@/emails/team-deleted";
 
 export interface EmailEntry {
   name: string;
@@ -41,6 +42,17 @@ export const EMAIL_TEMPLATES: EmailEntry[] = [
     url: "https://fillmark.ai/t/preview/availability",
   }),
   entry("reminder-review", ReminderEmail, reminderSubject),
+  entry("reminder-homework-auto", ReminderEmail, reminderSubject, {
+    ...ReminderEmail.PreviewProps,
+    topic: "homeworkAuto",
+    version: undefined,
+    url: "https://fillmark.ai/t/preview/availability",
+  }),
+  entry("reminder-review-auto", ReminderEmail, reminderSubject, {
+    ...ReminderEmail.PreviewProps,
+    topic: "reviewAuto",
+  }),
+  entry("team-deleted", TeamDeletedEmail, teamDeletedSubject),
   entry("draft-ready", DraftReadyEmail, draftReadySubject),
   entry("changes-requested", ChangesRequestedEmail, changesRequestedSubject),
   entry("approved", ApprovedEmail, approvedSubject),

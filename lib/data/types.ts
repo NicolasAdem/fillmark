@@ -108,3 +108,34 @@ export interface ReviewOutcome {
 }
 
 export type { ReviewInput };
+
+/* --------------------------------- v1.3 ---------------------------------- */
+
+/** A team on "Your teams": you're on it (joined) or were invited to it by email. */
+export interface MyTeam {
+  team: TeamRow;
+  memberId: string;
+  joined: boolean;
+}
+
+/** One year of a team that carries over year to year ("Plan {year+1}"). */
+export interface TeamYear {
+  teamId: string;
+  year: number;
+  name: string;
+  /** False when you're invited to that year but haven't opened it yet. */
+  joined: boolean;
+}
+
+/** What plan_next_year made: the new team and, per person, their new member row. */
+export interface NextYearPlan {
+  teamId: string;
+  people: Array<{
+    oldMemberId: string;
+    newMemberId: string;
+    email: string;
+    name: string;
+    /** Raw invite token for everyone but you (null for you: you're already in). */
+    token: string | null;
+  }>;
+}

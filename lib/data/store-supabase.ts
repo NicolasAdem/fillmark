@@ -417,7 +417,7 @@ export function supabaseStore(): Store {
           .limit(1),
       ]);
       const teamRow = done(team) as TeamRow | null;
-      if (!teamRow) return null;
+      if (!teamRow || teamRow.deleted_at) return null;
       return {
         memberId: member.id,
         team: teamRow,
@@ -500,6 +500,82 @@ export function supabaseStore(): Store {
       if (memberId !== undefined) query = query.eq("member_id", memberId);
       const rows = list(await query.order("id", { ascending: false }).limit(1));
       return rows[0] ?? null;
+    },
+
+    async listMyTeams() {
+      const user = await store.getUser();
+      if (!user) return [];
+      const client = await sb();
+      // RLS shows teammates' rows too: keep only yours.
+      const mine = list(
+        await client.from("members").select("id, team_id, user_id").eq("user_id", user.id),
+      );
+      if (!mine.length) return [];
+      const teams = list(
+        await client
+          .from("teams")
+          .select("*")
+          .in(
+            "id",
+            mine.map((m) => m.team_id),
+          ),
+      ) as TeamRow[];
+      const byId = new Map(teams.map((t) => [t.id, t]));
+      return mine.flatMap((m) => {
+        const team = byId.get(m.team_id);
+        return team ? [{ team, memberId: m.id, joined: true }] : [];
+      });
+    },
+
+    async claimInvites() {
+      return check(await (await sb()).rpc("claim_invites"));
+    },
+
+    async leaveTeam(teamId) {
+      done(await (await sb()).rpc("leave_team", { p_team_id: teamId }));
+    },
+
+    async deleteTeam(teamId, confirmName) {
+      done(
+        await (await sb()).rpc("delete_team", { p_team_id: teamId, p_confirm_name: confirmName }),
+      );
+    },
+
+    async restoreTeam(teamId) {
+      done(await (await sb()).rpc("restore_team", { p_team_id: teamId }));
+    },
+
+    async planNextYear(teamId, history) {
+      const rows = list(
+        await (
+          await sb()
+        ).rpc("plan_next_year", { p_team_id: teamId, p_history: history as unknown as Json }),
+      );
+      const first = rows[0];
+      if (!first) throw new DbError("unknown", "plan_next_year returned nothing");
+      return {
+        teamId: first.new_team_id,
+        people: rows.map((r) => ({
+          oldMemberId: r.old_member_id,
+          newMemberId: r.new_member_id,
+          email: r.email,
+          name: r.name,
+          token: r.token,
+        })),
+      };
+    },
+
+    async teamYears(teamId) {
+      const rows = list(await (await sb()).rpc("team_years", { p_team_id: teamId }));
+      return rows.map((r) => ({ teamId: r.team_id, year: r.year, name: r.name, joined: r.joined }));
+    },
+
+    async exportMyData() {
+      return check(await (await sb()).rpc("export_my_data"));
+    },
+
+    async deleteMyAccountData() {
+      done(await (await sb()).rpc("delete_my_account_data"));
     },
 
     async logActivity(teamId, action, details) {

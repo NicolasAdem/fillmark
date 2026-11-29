@@ -18,7 +18,8 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { getStore } from "@/lib/data/store";
-import { isSupabaseConfigured } from "@/lib/env";
+import { backendMode } from "@/lib/env";
+import { LIMIT, takeLimit } from "@/lib/limits";
 import { DEMO_TEAM_ID } from "@/lib/fixtures/dream-team";
 import { getTranslator } from "@/lib/i18n/translator";
 import { solve } from "@/lib/solver";
@@ -40,7 +41,13 @@ function error(status: number, body: SolveErrorResponse, headers?: Record<string
 async function denied(teamHeader: string | null): Promise<NextResponse | null> {
   const teamId = teamHeader?.trim() || null;
   if (teamId === DEMO_TEAM_ID) return null;
-  if (!teamId && !isSupabaseConfigured()) return null;
+  if (backendMode() === "maintenance") {
+    return error(503, {
+      error: "solver_failed",
+      message: getTranslator("team.errors")("maintenance"),
+    });
+  }
+  if (!teamId && backendMode() === "local") return null;
   const store = getStore(teamId ?? undefined);
   if (!(await store.getUser())) return error(401, { error: "unauthorized" });
   const member =
@@ -87,7 +94,16 @@ export async function POST(request: NextRequest) {
     request.headers.get(SOLVE_TEAM_HEADER),
     request.nextUrl.searchParams.get("team"),
   );
-  const waitMs = acquire(key);
+  let waitMs = acquire(key);
+  // v1.3: the same per-team limit, persisted, so it holds across processes and restarts.
+  const teamHeader = request.headers.get(SOLVE_TEAM_HEADER)?.trim();
+  if (!waitMs && teamHeader && teamHeader !== DEMO_TEAM_ID) {
+    const wait = await takeLimit(LIMIT.solveTeam, teamHeader);
+    if (wait) {
+      release(key);
+      waitMs = wait * 1000;
+    }
+  }
   if (waitMs > 0) {
     const seconds = Math.ceil(waitMs / 1000);
     return error(

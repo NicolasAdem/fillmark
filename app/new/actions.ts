@@ -1,9 +1,12 @@
 "use server";
 
+import { headers } from "next/headers";
 import { nextPersonColor } from "@/lib/brand";
+import { signupsPaused } from "@/lib/env";
+import { clientIp, LIMIT, takeLimit } from "@/lib/limits";
 import { isEmail, type Invitee } from "@/lib/data/invitees";
 import { sendInviteMail } from "@/lib/data/mail";
-import { fail, type ActionResult } from "@/lib/data/result";
+import { asLimit, fail, toErrorCode, type ActionResult } from "@/lib/data/result";
 import { getStore } from "@/lib/data/store";
 import { weekStartForCountry } from "@/lib/i18n/format";
 import { getPublicHolidays, listRegions } from "@/lib/holidays";
@@ -62,22 +65,29 @@ export async function createTeamAction(
       input.invitees.length < LIMITS.maxMembers &&
       input.invitees.every((i) => isEmail(i.email) && i.name.trim().length > 0);
     if (!valid) return { ok: false, error: "invalid_input" };
+    if (signupsPaused()) return { ok: false, error: "signups_paused" };
 
     const store = getStore();
     const user = await store.getUser();
     if (!user) return { ok: false, error: "not_signed_in" };
+    // 10 new teams per IP per day (5 per person per day is enforced in create_team).
+    if (await takeLimit(LIMIT.teamIp, clientIp(await headers()))) {
+      return { ok: false, error: "too_many_teams" };
+    }
 
     const region = input.region || null;
-    const teamId = await store.createTeam({
-      name,
-      year: input.year,
-      country: input.country,
-      region,
-      weekStart: weekStartForCountry(input.country),
-      coverage: input.coverage,
-      creatorName,
-      creatorColor: nextPersonColor([]),
-    });
+    const teamId = await asLimit("too_many_teams", () =>
+      store.createTeam({
+        name,
+        year: input.year,
+        country: input.country,
+        region,
+        weekStart: weekStartForCountry(input.country),
+        coverage: input.coverage,
+        creatorName,
+        creatorColor: nextPersonColor([]),
+      }),
+    );
 
     await store.insertRules(
       teamId,
@@ -116,7 +126,7 @@ export async function createTeamAction(
         });
         if (!sent) failed.push(who.name);
       } catch (err) {
-        console.warn("[new] invite failed", err);
+        console.warn("[new] invite failed", toErrorCode(err));
         failed.push(who.name);
       }
     }

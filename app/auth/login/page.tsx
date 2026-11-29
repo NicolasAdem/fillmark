@@ -28,7 +28,7 @@ export default async function LoginPage({
               {auth === "link_expired" ? t("expired") : t("body")}
             </p>
           </div>
-          <LoginForm next={safeNext(next, "/")} />
+          <LoginForm next={safeNext(next, "/me")} />
         </CardContent>
       </Card>
     </div>

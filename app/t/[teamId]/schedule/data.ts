@@ -73,6 +73,6 @@ export async function loadSchedule(
     previousModel: previous ? build(previous) : null,
     reviews: reviews
       .filter((r) => r.schedule_id === schedule.id)
-      .map((r) => ({ memberId: r.member_id, decision: r.decision })),
+      .flatMap((r) => (r.member_id ? [{ memberId: r.member_id, decision: r.decision }] : [])),
   };
 }

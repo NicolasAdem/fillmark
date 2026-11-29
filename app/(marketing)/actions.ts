@@ -1,23 +1,10 @@
 "use server";
 
 import { headers } from "next/headers";
+import { backendMode } from "@/lib/env";
+import { clientIp, LIMIT, takeLimit } from "@/lib/limits";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import {
-  memoryWaitlist,
-  normaliseEmail,
-  RateLimiter,
-  type WaitlistState,
-} from "./_lib/waitlist-core";
-
-const limiter = new RateLimiter(5, 60_000);
-
-function serviceRoleConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-  );
-}
+import { memoryWaitlist, normaliseEmail, type WaitlistState } from "./_lib/waitlist-core";
 
 /**
  * "Pro for bigger teams" email capture. Stores in `public.waitlist` (service role, see
@@ -34,11 +21,15 @@ export async function joinWaitlist(
   const email = normaliseEmail(formData.get("email"));
   if (!email) return { status: "invalid" };
 
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? "unknown";
-  if (!limiter.allow(ip)) return { status: "tooMany" };
+  // 5 per IP per minute, persisted in Supabase (v1.3); in memory in local mode.
+  const ip = clientIp(await headers());
+  if (await takeLimit(LIMIT.waitlistIp, ip, { memoryInLocalMode: true })) {
+    return { status: "tooMany" };
+  }
 
-  if (!serviceRoleConfigured()) {
+  const mode = backendMode();
+  if (mode === "maintenance") return { status: "error" };
+  if (mode === "local") {
     memoryWaitlist.add(email);
     return { status: "success" };
   }

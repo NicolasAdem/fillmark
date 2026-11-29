@@ -21,6 +21,7 @@ const review = (
   decision: ReviewRow["decision"],
   extra: Partial<ReviewRow> = {},
 ): ReviewRow => ({
+  id: 1,
   schedule_id: "s1",
   member_id,
   decision,

@@ -32,6 +32,12 @@ export async function SiteHeader() {
       </nav>
       <div className="flex items-center gap-2">
         <ThemeToggle />
+        <Link
+          href="/auth/login?next=/me"
+          className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "h-9")}
+        >
+          {t("signIn")}
+        </Link>
         <TrackedLink
           className={cn(buttonVariants({ size: "sm" }), "h-9")}
           href="/new"

@@ -48,7 +48,7 @@ export function VersionTimeline({ items }: { items: TimelineItem[] }) {
                   <>
                     <p className="text-sm text-muted-foreground">
                       {t("rejectedBy", {
-                        name: item.rejection.name,
+                        name: item.rejection.name || tr("formerMember"),
                         reason: item.rejection.reason
                           ? tr(`reasons.${item.rejection.reason}`)
                           : tr("reasons.other"),

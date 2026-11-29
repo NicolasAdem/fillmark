@@ -1,18 +1,18 @@
 /**
  * Dev-only: one email template rendered with its sample props. `?format=text` shows the
- * plain-text version. 404 whenever Supabase is configured.
+ * plain-text version. 404 on a real deployment, whatever else is set.
  */
 import { createElement } from "react";
 import { NextResponse, type NextRequest } from "next/server";
 import { renderEmail } from "@/lib/email/render";
 import { EMAIL_TEMPLATES } from "@/lib/email/registry";
-import { isSupabaseConfigured } from "@/lib/env";
+import { devToolsAllowed } from "@/lib/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest, ctx: { params: Promise<{ name: string }> }) {
-  if (isSupabaseConfigured()) return new NextResponse(null, { status: 404 });
+  if (!devToolsAllowed()) return new NextResponse(null, { status: 404 });
   const { name } = await ctx.params;
   const entry = EMAIL_TEMPLATES.find((e) => e.name === name);
   if (!entry) return new NextResponse(null, { status: 404 });

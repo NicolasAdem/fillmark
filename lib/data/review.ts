@@ -73,7 +73,7 @@ export function tallyReviews(
   }
   const ids = new Set(members.map((m) => m.id));
   const changes = reviews
-    .filter((r) => r.decision === "changes" && ids.has(r.member_id))
+    .filter((r) => r.decision === "changes" && r.member_id !== null && ids.has(r.member_id))
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   return {
     states,
@@ -149,7 +149,9 @@ export interface TimelineItem {
   createdAt: string;
   /** For rejected versions: who asked, and why. */
   rejection: {
-    memberId: string;
+    /** Null when the person has left the team since (their review stays, anonymised). */
+    memberId: string | null;
+    /** Empty when they've left. */
     name: string;
     reason: ReasonCategory | null;
     comment: string;
@@ -190,7 +192,8 @@ export function buildTimeline(
           s.status === "rejected" && ask
             ? {
                 memberId: ask.member_id,
-                name: names.get(ask.member_id) ?? "",
+                // Empty when they've left the team since (the UI says "someone who left").
+                name: ask.member_id ? (names.get(ask.member_id) ?? "") : "",
                 reason: ask.reason_category,
                 comment: ask.comment ?? "",
               }

@@ -3,15 +3,18 @@ import { EmailLayout } from "./components/layout";
 import { EmailHeading, EmailText, PrimaryButton, SmallText } from "./components/parts";
 
 export interface ReminderEmailProps {
-  /** What the nudge is about: availability homework, or a draft waiting for a verdict. */
-  topic: "homework" | "review";
+  /**
+   * What the nudge is about: availability homework, or a draft waiting for a verdict. The
+   * `…Auto` topics are the daily cron's automatic reminders (v1.3): nobody pressed a button.
+   */
+  topic: "homework" | "review" | "homeworkAuto" | "reviewAuto";
   /** The person being nudged. */
   name: string;
-  /** The person who nudged. */
+  /** The person who nudged (unused by the automatic topics). */
   from: string;
   team: string;
   year: number;
-  /** Only for topic "review". */
+  /** Only for the review topics. */
   version?: number;
   url: string;
 }

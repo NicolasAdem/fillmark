@@ -216,6 +216,41 @@ Already done? Ignore this. We're not keeping score.
 You're getting this because you're on Dream Team's 2027 schedule on Fillmark."
 `;
 
+exports[`email: reminder-homework-auto > has a short subject 1`] = `"Dream Team's 2027 schedule is waiting on your days"`;
+
+exports[`email: reminder-homework-auto > is branded, dark-mode aware and has exactly one button 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .fm-canvas { background-color: #14121c !important; }
+  .fm-card { background-color: #1d1a29 !important; border-color: #2e2a3d !important; }
+  .fm-ink { color: #f1eff7 !important; }
+  .fm-muted { color: #b4b0c4 !important; }
+  .fm-line { border-color: #2e2a3d !important; }
+  .fm-btn { background-color: #8b78f0 !important; color: #14121c !important; }
+  .fm-soft { background-color: #27223b !important; border-color: #2e2a3d !important; }
+  .fm-link { color: #8b78f0 !important; }
+}
+</style></head><body class="fm-canvas" style="background-color:#fbfaf7;margin:0;padding:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Five minutes, no spreadsheet.<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#fbfaf7;font-family:Geist, Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, Helvetica, Arial, sans-serif;margin:0;padding:32px 0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:520px;margin:0 auto;padding:0 16px"><tbody><tr style="width:100%"><td><p class="fm-ink" style="font-size:15px;line-height:24px;font-weight:600;color:#1d1b26;margin:0 0 20px;margin-top:0;margin-right:0;margin-bottom:20px;margin-left:0"><span class="fm-btn" style="display:inline-block;width:18px;height:18px;border-radius:5px;background-color:#4b36c4;vertical-align:-3px;margin-right:8px"></span>Fillmark</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="fm-card" style="background-color:#ffffff;border:1px solid #ebe8e1;border-radius:14px;padding:28px 28px 24px"><tbody><tr><td><h1 class="fm-ink" style="font-size:22px;line-height:28px;font-weight:600;color:#1d1b26;margin:0 0 12px">A gentle reminder, Chloe</h1><p class="fm-muted" style="font-size:15px;line-height:24px;color:#5f5c6b;margin:0 0 20px;margin-top:0;margin-right:0;margin-bottom:20px;margin-left:0">Dream Team is building its 2027 schedule, and your days aren&#x27;t in yet. Paint the days you can&#x27;t work (and the ones you&#x27;d love to), then press Homework done. Five minutes, no spreadsheet.</p><a href="https://fillmark.ai/t/preview/availability" class="fm-btn" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:#4b36c4;color:#ffffff;border-radius:10px;font-size:15px;font-weight:600;padding:12px 20px;padding-top:12px;padding-right:20px;padding-bottom:12px;padding-left:20px" target="_blank"><span><!--[if mso]><i style="mso-font-width:500%;mso-text-raise:18" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:9px">Paint my year</span><span><!--[if mso]><i style="mso-font-width:500%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a><p class="fm-muted" style="font-size:13px;line-height:20px;color:#5f5c6b;margin:16px 0 0;margin-top:16px;margin-right:0;margin-bottom:0;margin-left:0">We send at most two of these. Already done? Ignore this one.</p></td></tr></tbody></table><hr class="fm-line" style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:#ebe8e1;margin:24px 0 12px"/><p class="fm-muted" style="font-size:12px;line-height:18px;color:#5f5c6b;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">You&#x27;re getting this because you&#x27;re on Dream Team&#x27;s 2027 schedule on Fillmark.</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+`;
+
+exports[`email: reminder-homework-auto > renders a plain-text version 1`] = `
+"Fillmark
+
+
+A GENTLE REMINDER, CHLOE
+
+Dream Team is building its 2027 schedule, and your days aren't in yet. Paint the days you can't work (and the ones you'd love to), then press Homework done. Five minutes, no spreadsheet.
+
+Paint my year https://fillmark.ai/t/preview/availability
+
+We send at most two of these. Already done? Ignore this one.
+
+----------------------------------------
+
+You're getting this because you're on Dream Team's 2027 schedule on Fillmark."
+`;
+
 exports[`email: reminder-review > has a short subject 1`] = `"Dream Team's 2027 draft is ready for you"`;
 
 exports[`email: reminder-review > is branded, dark-mode aware and has exactly one button 1`] = `
@@ -245,6 +280,76 @@ Anna would like your eyes on version 2 of Dream Team's 2027 schedule. Two minute
 Review the schedule https://fillmark.ai/t/preview/review
 
 Whatever you decide, the others will see it. No rush, but no pressure to love it either.
+
+----------------------------------------
+
+You're getting this because you're on Dream Team's 2027 schedule on Fillmark."
+`;
+
+exports[`email: reminder-review-auto > has a short subject 1`] = `"Dream Team's 2027 draft still needs your verdict"`;
+
+exports[`email: reminder-review-auto > is branded, dark-mode aware and has exactly one button 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .fm-canvas { background-color: #14121c !important; }
+  .fm-card { background-color: #1d1a29 !important; border-color: #2e2a3d !important; }
+  .fm-ink { color: #f1eff7 !important; }
+  .fm-muted { color: #b4b0c4 !important; }
+  .fm-line { border-color: #2e2a3d !important; }
+  .fm-btn { background-color: #8b78f0 !important; color: #14121c !important; }
+  .fm-soft { background-color: #27223b !important; border-color: #2e2a3d !important; }
+  .fm-link { color: #8b78f0 !important; }
+}
+</style></head><body class="fm-canvas" style="background-color:#fbfaf7;margin:0;padding:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Look, then approve or ask for changes.<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#fbfaf7;font-family:Geist, Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, Helvetica, Arial, sans-serif;margin:0;padding:32px 0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:520px;margin:0 auto;padding:0 16px"><tbody><tr style="width:100%"><td><p class="fm-ink" style="font-size:15px;line-height:24px;font-weight:600;color:#1d1b26;margin:0 0 20px;margin-top:0;margin-right:0;margin-bottom:20px;margin-left:0"><span class="fm-btn" style="display:inline-block;width:18px;height:18px;border-radius:5px;background-color:#4b36c4;vertical-align:-3px;margin-right:8px"></span>Fillmark</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="fm-card" style="background-color:#ffffff;border:1px solid #ebe8e1;border-radius:14px;padding:28px 28px 24px"><tbody><tr><td><h1 class="fm-ink" style="font-size:22px;line-height:28px;font-weight:600;color:#1d1b26;margin:0 0 12px">Your verdict, Chloe</h1><p class="fm-muted" style="font-size:15px;line-height:24px;color:#5f5c6b;margin:0 0 20px;margin-top:0;margin-right:0;margin-bottom:20px;margin-left:0">Version 2 of Dream Team&#x27;s 2027 schedule has been waiting a couple of days. It&#x27;s final once everyone approves, so yours is the one that counts. Two minutes: look, then approve or ask for changes.</p><a href="https://fillmark.ai/t/preview/review" class="fm-btn" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:#4b36c4;color:#ffffff;border-radius:10px;font-size:15px;font-weight:600;padding:12px 20px;padding-top:12px;padding-right:20px;padding-bottom:12px;padding-left:20px" target="_blank"><span><!--[if mso]><i style="mso-font-width:500%;mso-text-raise:18" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:9px">Review the schedule</span><span><!--[if mso]><i style="mso-font-width:500%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a><p class="fm-muted" style="font-size:13px;line-height:20px;color:#5f5c6b;margin:16px 0 0;margin-top:16px;margin-right:0;margin-bottom:0;margin-left:0">We send at most two of these. If something&#x27;s off, asking for changes is exactly what the button is for.</p></td></tr></tbody></table><hr class="fm-line" style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:#ebe8e1;margin:24px 0 12px"/><p class="fm-muted" style="font-size:12px;line-height:18px;color:#5f5c6b;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">You&#x27;re getting this because you&#x27;re on Dream Team&#x27;s 2027 schedule on Fillmark.</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+`;
+
+exports[`email: reminder-review-auto > renders a plain-text version 1`] = `
+"Fillmark
+
+
+YOUR VERDICT, CHLOE
+
+Version 2 of Dream Team's 2027 schedule has been waiting a couple of days. It's final once everyone approves, so yours is the one that counts. Two minutes: look, then approve or ask for changes.
+
+Review the schedule https://fillmark.ai/t/preview/review
+
+We send at most two of these. If something's off, asking for changes is exactly what the button is for.
+
+----------------------------------------
+
+You're getting this because you're on Dream Team's 2027 schedule on Fillmark."
+`;
+
+exports[`email: team-deleted > has a short subject 1`] = `"Anna deleted Dream Team (2027)"`;
+
+exports[`email: team-deleted > is branded, dark-mode aware and has exactly one button 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .fm-canvas { background-color: #14121c !important; }
+  .fm-card { background-color: #1d1a29 !important; border-color: #2e2a3d !important; }
+  .fm-ink { color: #f1eff7 !important; }
+  .fm-muted { color: #b4b0c4 !important; }
+  .fm-line { border-color: #2e2a3d !important; }
+  .fm-btn { background-color: #8b78f0 !important; color: #14121c !important; }
+  .fm-soft { background-color: #27223b !important; border-color: #2e2a3d !important; }
+  .fm-link { color: #8b78f0 !important; }
+}
+</style></head><body class="fm-canvas" style="background-color:#fbfaf7;margin:0;padding:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">You can undo it until 6 December.<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#fbfaf7;font-family:Geist, Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, Helvetica, Arial, sans-serif;margin:0;padding:32px 0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:520px;margin:0 auto;padding:0 16px"><tbody><tr style="width:100%"><td><p class="fm-ink" style="font-size:15px;line-height:24px;font-weight:600;color:#1d1b26;margin:0 0 20px;margin-top:0;margin-right:0;margin-bottom:20px;margin-left:0"><span class="fm-btn" style="display:inline-block;width:18px;height:18px;border-radius:5px;background-color:#4b36c4;vertical-align:-3px;margin-right:8px"></span>Fillmark</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="fm-card" style="background-color:#ffffff;border:1px solid #ebe8e1;border-radius:14px;padding:28px 28px 24px"><tbody><tr><td><h1 class="fm-ink" style="font-size:22px;line-height:28px;font-weight:600;color:#1d1b26;margin:0 0 12px">Anna deleted Dream Team</h1><p class="fm-muted" style="font-size:15px;line-height:24px;color:#5f5c6b;margin:0 0 20px;margin-top:0;margin-right:0;margin-bottom:20px;margin-left:0">Anna deleted the team Dream Team and its 2027 schedule. If that&#x27;s what you all agreed, there&#x27;s nothing to do: it disappears for good after 6 December. If it&#x27;s a surprise, anyone on the team can undo it until then.</p><a href="https://fillmark.ai/t/preview" class="fm-btn" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:#4b36c4;color:#ffffff;border-radius:10px;font-size:15px;font-weight:600;padding:12px 20px;padding-top:12px;padding-right:20px;padding-bottom:12px;padding-left:20px" target="_blank"><span><!--[if mso]><i style="mso-font-width:500%;mso-text-raise:18" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:9px">Open the team to undo</span><span><!--[if mso]><i style="mso-font-width:500%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a><p class="fm-muted" style="font-size:13px;line-height:20px;color:#5f5c6b;margin:16px 0 0;margin-top:16px;margin-right:0;margin-bottom:0;margin-left:0">After 6 December the team, its schedules and everyone&#x27;s painted days are deleted for good.</p></td></tr></tbody></table><hr class="fm-line" style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:#ebe8e1;margin:24px 0 12px"/><p class="fm-muted" style="font-size:12px;line-height:18px;color:#5f5c6b;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">You&#x27;re getting this because you&#x27;re on Dream Team&#x27;s 2027 schedule on Fillmark.</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+`;
+
+exports[`email: team-deleted > renders a plain-text version 1`] = `
+"Fillmark
+
+
+ANNA DELETED DREAM TEAM
+
+Anna deleted the team Dream Team and its 2027 schedule. If that's what you all agreed, there's nothing to do: it disappears for good after 6 December. If it's a surprise, anyone on the team can undo it until then.
+
+Open the team to undo https://fillmark.ai/t/preview
+
+After 6 December the team, its schedules and everyone's painted days are deleted for good.
 
 ----------------------------------------
 

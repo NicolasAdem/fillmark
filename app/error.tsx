@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { reportClientError } from "@/components/ui/error-reporter";
 
 export default function ErrorBoundary({
   error,
@@ -16,6 +17,7 @@ export default function ErrorBoundary({
   const t = useTranslations();
   useEffect(() => {
     console.error(error);
+    reportClientError(error, error.digest ? { digest: error.digest } : {});
   }, [error]);
   return (
     <main className="mx-auto flex min-h-[60dvh] max-w-lg items-center px-4">

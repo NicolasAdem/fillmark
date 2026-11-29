@@ -1,4 +1,4 @@
-import { Settings } from "lucide-react";
+import { LayoutGrid, Settings } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AvatarStack } from "@/components/ui/avatar";
@@ -63,6 +63,16 @@ export function AppShell({ team, members, demo, local, children }: AppShellProps
               max={6}
               aria-label={t("shell.members", { count: members.length })}
             />
+            {!demo ? (
+              <Link
+                href="/me"
+                aria-label={t("shell.myTeams")}
+                title={t("shell.myTeams")}
+                className="inline-flex size-9 press items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <LayoutGrid className="size-[18px]" aria-hidden />
+              </Link>
+            ) : null}
             <Link
               href={`/t/${team.id}/settings`}
               aria-label={t("shell.settings")}

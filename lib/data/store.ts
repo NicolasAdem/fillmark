@@ -5,9 +5,11 @@
  * the UI cannot tell the difference.
  */
 import "server-only";
-import { isSupabaseConfigured } from "@/lib/env";
+import { backendMode } from "@/lib/env";
 import { DEMO_TEAM_ID } from "@/lib/fixtures/dream-team";
 import type {
+  Json,
+  TeamHistory,
   ActivityRow,
   AvailabilityRow,
   CoverageOverrideRow,
@@ -19,6 +21,7 @@ import type {
   ScheduleRow,
   TeamRow,
 } from "@/lib/types";
+import { DbError } from "./result";
 import { localStore } from "./store-local";
 import { supabaseStore } from "./store-supabase";
 import type {
@@ -27,12 +30,15 @@ import type {
   FeedBundle,
   InvitePreview,
   MemberSummary,
+  MyTeam,
+  NextYearPlan,
   NewSchedule,
   ReviewInput,
   ReviewOutcome,
   RulePatch,
   SessionUser,
   TeamPatch,
+  TeamYear,
 } from "./types";
 
 export interface Store {
@@ -121,14 +127,51 @@ export interface Store {
   /** Newest activity row with this action (by this member, when given). */
   lastActivity(teamId: string, action: string, memberId?: string): Promise<ActivityRow | null>;
   logActivity(teamId: string, action: string, details: Record<string, unknown>): Promise<void>;
+
+  /* ------------------------------ v1.3 (launch) ------------------------------ */
+
+  /** Every team you're on or invited to, deleted ones included (they show "Undo"). */
+  listMyTeams(): Promise<MyTeam[]>;
+  /** Join every team that invited your address (signing in proves it). Returns how many. */
+  claimInvites(): Promise<number>;
+  /** Leave a team; the last person out takes the team with them. */
+  leaveTeam(teamId: string): Promise<void>;
+  /** Soft delete; `confirmName` must match the team name (`name_mismatch`). */
+  deleteTeam(teamId: string, confirmName: string): Promise<void>;
+  /** Undo a delete within 7 days (`too_late` after). */
+  restoreTeam(teamId: string): Promise<void>;
+  /** "Plan {year+1}" on an approved team: copies team and people (rules/holidays: caller). */
+  planNextYear(teamId: string, history: TeamHistory): Promise<NextYearPlan>;
+  /** Every year of this team you're on or invited to, oldest first. */
+  teamYears(teamId: string): Promise<TeamYear[]>;
+  /** Everything stored about you ("Download my data"). */
+  exportMyData(): Promise<Json>;
+  /** Leave every team, drop invites to your address, anonymise reviews and activity. */
+  deleteMyAccountData(): Promise<void>;
 }
 
-/** The demo team always lives in the local store; everything else follows the environment. */
+/**
+ * The demo team always lives in the local store; everything else follows the environment
+ * (`backendMode()`, lib/env.ts). In production without Supabase nothing runs in memory:
+ * every call for a real team throws `maintenance`.
+ */
 export function getStore(teamId?: string): Store {
-  if (teamId === DEMO_TEAM_ID || !isSupabaseConfigured()) return localStore();
-  return supabaseStore();
+  if (teamId === DEMO_TEAM_ID) return localStore();
+  const mode = backendMode();
+  if (mode === "supabase") return supabaseStore();
+  if (mode === "local") return localStore();
+  return maintenanceStore;
 }
 
 export function isLocalMode(): boolean {
-  return !isSupabaseConfigured();
+  return backendMode() === "local";
 }
+
+/** Production without a database: every method fails with `maintenance`. */
+const maintenanceStore: Store = new Proxy({ kind: "local" } as Store, {
+  get(target, prop) {
+    if (prop === "kind") return target.kind;
+    if (prop === "then") return undefined;
+    return () => Promise.reject(new DbError("maintenance"));
+  },
+});

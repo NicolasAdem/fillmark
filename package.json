@@ -20,7 +20,11 @@
     "e2e": "playwright test --trace off",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
     "db:seed": "tsx scripts/seed.ts",
-    "email:dev": "email dev --dir emails --port 3001"
+    "email:dev": "email dev --dir emails --port 3001",
+    "scan:bundle": "node scripts/scan-bundle.mjs",
+    "db:migrate": "tsx scripts/db-migrate.ts",
+    "test:db:remote": "RLS_TARGET=remote vitest run supabase/tests --no-file-parallelism --testTimeout=300000 --hookTimeout=300000",
+    "e2e:real": "playwright test -c playwright.real.config.ts --trace off"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",

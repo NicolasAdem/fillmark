@@ -1,8 +1,11 @@
 "use server";
 
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { isSupabaseConfigured } from "@/lib/env";
+import { headers } from "next/headers";
+import { backendMode } from "@/lib/env";
+import { clientIp } from "@/lib/limits";
 import {
+  deleteAccount,
   looksLikeEmail,
   normalizeEmail,
   safeNext,
@@ -22,7 +25,11 @@ export async function sendCodeAction(input: {
 }): Promise<ActionResult<{ localCode?: string }>> {
   try {
     if (!looksLikeEmail(normalizeEmail(input.email))) return { ok: false, error: "invalid_input" };
-    const data = await sendLoginCode({ ...input, next: safeNext(input.next) });
+    const data = await sendLoginCode({
+      ...input,
+      next: safeNext(input.next),
+      ip: clientIp(await headers()),
+    });
     return { ok: true, data };
   } catch (err) {
     return fail(err);
@@ -64,5 +71,20 @@ export async function signOutAction(): Promise<void> {
 }
 
 export async function isLocalModeAction(): Promise<boolean> {
-  return !isSupabaseConfigured();
+  return backendMode() === "local";
+}
+
+/** "Delete my account": `confirmEmail` must be the signed-in address. */
+export async function deleteAccountAction(input: { confirmEmail: string }): Promise<ActionResult> {
+  try {
+    const user = await getStore().getUser();
+    if (!user) return { ok: false, error: "not_signed_in" };
+    if (normalizeEmail(input.confirmEmail) !== user.email) {
+      return { ok: false, error: "invalid_input" };
+    }
+    await deleteAccount();
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
 }
