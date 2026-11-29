@@ -1,0 +1,418 @@
+/**
+ * In-memory store. Used for the demo team and when Supabase isn't configured, so the whole
+ * journey (create, invite, join, rules, generate) runs with no database. State lives on
+ * `globalThis` for the life of the Node process; sign-in is simulated with a cookie.
+ */
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
+import { DEMO_TEAM_ID, dreamTeamRows } from "@/lib/fixtures/dream-team";
+import { getPublicHolidays } from "@/lib/holidays";
+import { hashToken, newToken } from "@/lib/tokens";
+import type {
+  ActivityRow,
+  AvailabilityRow,
+  HolidayRow,
+  MemberRow,
+  RuleInstanceRow,
+  ScheduleRow,
+  TeamRow,
+} from "@/lib/types";
+import { diffRecords } from "./activity";
+import { DbError } from "./result";
+import type { Store } from "./store";
+import type { MemberSummary } from "./types";
+
+export const LOCAL_USER_COOKIE = "fm_local_user";
+
+interface LocalDb {
+  teams: Map<string, TeamRow>;
+  members: Map<string, MemberRow>;
+  availability: AvailabilityRow[];
+  holidays: HolidayRow[];
+  rules: RuleInstanceRow[];
+  schedules: ScheduleRow[];
+  activity: ActivityRow[];
+  users: Map<string, string>;
+  seq: number;
+}
+
+const g = globalThis as unknown as { __fillmarkLocalDb?: LocalDb };
+
+function db(): LocalDb {
+  if (!g.__fillmarkLocalDb) {
+    const d: LocalDb = {
+      teams: new Map(),
+      members: new Map(),
+      availability: [],
+      holidays: [],
+      rules: [],
+      schedules: [],
+      activity: [],
+      users: new Map(),
+      seq: 1,
+    };
+    g.__fillmarkLocalDb = d;
+    seedDemo(d);
+  }
+  return g.__fillmarkLocalDb;
+}
+
+function seedDemo(d: LocalDb) {
+  const rows = dreamTeamRows();
+  d.teams.set(DEMO_TEAM_ID, rows.team);
+  for (const m of rows.members) d.members.set(m.id, m);
+  d.availability.push(...rows.availability);
+  d.rules.push(...rows.rules);
+  for (const h of getPublicHolidays(rows.team.year, rows.team.country, rows.team.region)) {
+    d.holidays.push({ team_id: DEMO_TEAM_ID, date: h.date, name: h.name, enabled: true });
+  }
+}
+
+function userIdFor(d: LocalDb, email: string): string {
+  let id = d.users.get(email);
+  if (!id) {
+    id = randomUUID();
+    d.users.set(email, id);
+  }
+  return id;
+}
+
+function summary(m: MemberRow): MemberSummary {
+  const { id, name, color, email, submitted_at, joined_at, user_id } = m;
+  return { id, name, color, email, submitted_at, joined_at, user_id };
+}
+
+function inviteHash(token: string) {
+  return hashToken(token);
+}
+
+async function sessionEmail(): Promise<string | null> {
+  const jar = await cookies();
+  const value = jar.get(LOCAL_USER_COOKIE)?.value;
+  return value ? value.toLowerCase() : null;
+}
+
+function membersOf(d: LocalDb, teamId: string) {
+  return [...d.members.values()].filter((m) => m.team_id === teamId);
+}
+
+async function me(d: LocalDb, teamId: string): Promise<MemberRow | null> {
+  if (teamId === DEMO_TEAM_ID) return membersOf(d, teamId)[0] ?? null;
+  const email = await sessionEmail();
+  if (!email) return null;
+  return membersOf(d, teamId).find((m) => m.email === email) ?? null;
+}
+
+async function log(d: LocalDb, teamId: string, action: string, details: Record<string, unknown>) {
+  const actor = await me(d, teamId);
+  d.activity.push({
+    id: d.seq++,
+    team_id: teamId,
+    member_id: actor?.id ?? null,
+    action,
+    details: details as ActivityRow["details"],
+    created_at: new Date().toISOString(),
+  });
+}
+
+async function requireMember(d: LocalDb, teamId: string) {
+  const actor = await me(d, teamId);
+  if (!actor) throw new DbError("not_a_member");
+  return actor;
+}
+
+export function localStore(): Store {
+  return {
+    kind: "local",
+
+    async getUser() {
+      const email = await sessionEmail();
+      return email ? { id: userIdFor(db(), email), email } : null;
+    },
+
+    async getTeam(teamId) {
+      const d = db();
+      const team = d.teams.get(teamId);
+      if (!team) return null;
+      if (teamId === DEMO_TEAM_ID) return team;
+      return (await me(d, teamId)) ? team : null;
+    },
+
+    async createTeam(input) {
+      const d = db();
+      const email = await sessionEmail();
+      if (!email) throw new DbError("not_signed_in");
+      const userId = userIdFor(d, email);
+      const id = randomUUID();
+      d.teams.set(id, {
+        id,
+        name: input.name.trim(),
+        year: input.year,
+        country: input.country.toUpperCase(),
+        region: input.region || null,
+        week_start: input.weekStart as TeamRow["week_start"],
+        coverage_weekday: input.coverage.weekday,
+        coverage_weekend: input.coverage.weekend,
+        coverage_holiday: input.coverage.holiday,
+        status: "collecting",
+        created_by: userId,
+      });
+      const memberId = randomUUID();
+      d.members.set(memberId, {
+        id: memberId,
+        team_id: id,
+        user_id: userId,
+        name: input.creatorName.trim(),
+        email,
+        color: input.creatorColor,
+        submitted_at: null,
+        joined_at: new Date().toISOString(),
+        invite_token_hash: null,
+      });
+      await log(d, id, "team.created", { name: input.name.trim() });
+      return id;
+    },
+
+    async updateTeam(teamId, patch) {
+      const d = db();
+      await requireMember(d, teamId);
+      const team = d.teams.get(teamId);
+      if (!team) throw new DbError("not_a_member");
+      const next = { ...team, ...patch };
+      const changed = diffRecords(team as unknown as Record<string, unknown>, next);
+      d.teams.set(teamId, next);
+      if (Object.keys(changed).length) await log(d, teamId, "team.updated", { changed });
+    },
+
+    async listMembers(teamId) {
+      return membersOf(db(), teamId).map(summary);
+    },
+
+    async currentMember(teamId) {
+      const m = await me(db(), teamId);
+      return m ? summary(m) : null;
+    },
+
+    async inviteMember(teamId, who) {
+      const d = db();
+      await requireMember(d, teamId);
+      const members = membersOf(d, teamId);
+      if (members.length >= 15) throw new DbError("team_full");
+      const email = who.email.trim().toLowerCase();
+      if (members.some((m) => m.email === email)) throw new DbError("invalid_input", "duplicate");
+      const token = newToken();
+      const id = randomUUID();
+      d.members.set(id, {
+        id,
+        team_id: teamId,
+        user_id: null,
+        name: who.name.trim(),
+        email,
+        color: who.color,
+        submitted_at: null,
+        joined_at: null,
+        invite_token_hash: inviteHash(token),
+      });
+      await log(d, teamId, "member.invited", { member_id: id, name: who.name.trim() });
+      return { memberId: id, token };
+    },
+
+    async reissueInvite(memberId) {
+      const d = db();
+      const m = d.members.get(memberId);
+      if (!m) throw new DbError("not_a_member");
+      await requireMember(d, m.team_id);
+      if (m.user_id) throw new DbError("already_joined");
+      const token = newToken();
+      d.members.set(memberId, { ...m, invite_token_hash: inviteHash(token) });
+      return token;
+    },
+
+    async removeMember(memberId) {
+      const d = db();
+      const m = d.members.get(memberId);
+      if (!m) return;
+      await requireMember(d, m.team_id);
+      d.members.delete(memberId);
+      d.availability = d.availability.filter((a) => a.member_id !== memberId);
+      await log(d, m.team_id, "member.removed", { member_id: memberId, name: m.name });
+    },
+
+    async invitePreview(token) {
+      const d = db();
+      const hash = inviteHash(token);
+      const m = [...d.members.values()].find((x) => x.invite_token_hash === hash);
+      const team = m && d.teams.get(m.team_id);
+      if (!m || !team) return null;
+      return {
+        teamId: team.id,
+        teamName: team.name,
+        teamYear: team.year,
+        memberId: m.id,
+        memberName: m.name,
+        memberEmail: m.email,
+        memberColor: m.color,
+        alreadyJoined: !!m.user_id,
+      };
+    },
+
+    async acceptInvite(token) {
+      const d = db();
+      const email = await sessionEmail();
+      if (!email) throw new DbError("not_signed_in");
+      const userId = userIdFor(d, email);
+      const hash = inviteHash(token);
+      const m = [...d.members.values()].find((x) => x.invite_token_hash === hash);
+      if (!m) throw new DbError("invite_not_found");
+      if (m.user_id === userId) return m.team_id;
+      if (m.user_id) throw new DbError("invite_claimed");
+      if (m.email !== email) throw new DbError("email_mismatch");
+      d.members.set(m.id, { ...m, user_id: userId, joined_at: new Date().toISOString() });
+      await log(d, m.team_id, "member.joined", { member_id: m.id });
+      return m.team_id;
+    },
+
+    async listRules(teamId) {
+      return db().rules.filter((r) => r.team_id === teamId);
+    },
+
+    async insertRules(teamId, rows) {
+      const d = db();
+      for (const row of rows) {
+        d.rules.push({ ...row, id: randomUUID(), team_id: teamId } as RuleInstanceRow);
+      }
+    },
+
+    async upsertRule(teamId, templateId, patch) {
+      const d = db();
+      await requireMember(d, teamId);
+      const i = d.rules.findIndex((r) => r.team_id === teamId && r.template_id === templateId);
+      const current = d.rules[i];
+      if (!current) throw new DbError("invalid_input", "rule missing");
+      const next = {
+        ...current,
+        ...(patch.params !== undefined ? { params: patch.params } : {}),
+        ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+        ...(patch.hard !== undefined ? { hard: patch.hard } : {}),
+      } as RuleInstanceRow;
+      const changed = diffRecords(
+        current as unknown as Record<string, unknown>,
+        next as unknown as Record<string, unknown>,
+      );
+      d.rules[i] = next;
+      if (Object.keys(changed).length) {
+        await log(d, teamId, "rule.updated", { key: templateId, changed });
+      }
+      return next;
+    },
+
+    async listHolidays(teamId) {
+      return db()
+        .holidays.filter((h) => h.team_id === teamId)
+        .sort((a, b) => a.date.localeCompare(b.date));
+    },
+
+    async insertHolidays(teamId, rows) {
+      const d = db();
+      for (const r of rows) d.holidays.push({ ...r, team_id: teamId });
+    },
+
+    async upsertHoliday(teamId, row) {
+      const d = db();
+      await requireMember(d, teamId);
+      const i = d.holidays.findIndex((h) => h.team_id === teamId && h.date === row.date);
+      if (i >= 0) {
+        d.holidays[i] = { ...row, team_id: teamId };
+        await log(d, teamId, "holiday.updated", {
+          key: row.date,
+          changed: { name: { from: "", to: row.name } },
+        });
+      } else {
+        d.holidays.push({ ...row, team_id: teamId });
+        await log(d, teamId, "holiday.added", { row: { ...row, team_id: teamId } });
+      }
+    },
+
+    async setHolidayEnabled(teamId, date, enabled) {
+      const d = db();
+      await requireMember(d, teamId);
+      const h = d.holidays.find((x) => x.team_id === teamId && x.date === date);
+      if (!h || h.enabled === enabled) return;
+      h.enabled = enabled;
+      await log(d, teamId, "holiday.updated", {
+        key: date,
+        changed: { enabled: { from: !enabled, to: enabled } },
+      });
+    },
+
+    async removeHoliday(teamId, date) {
+      const d = db();
+      await requireMember(d, teamId);
+      const h = d.holidays.find((x) => x.team_id === teamId && x.date === date);
+      if (!h) return;
+      d.holidays = d.holidays.filter((x) => x !== h);
+      await log(d, teamId, "holiday.removed", { row: h });
+    },
+
+    async listAvailability(teamId) {
+      const ids = new Set(membersOf(db(), teamId).map((m) => m.id));
+      return db().availability.filter((a) => ids.has(a.member_id));
+    },
+
+    async paint(memberId, dates, state) {
+      const d = db();
+      const set = new Set(dates);
+      d.availability = d.availability.filter((a) => !(a.member_id === memberId && set.has(a.date)));
+      if (state !== "A")
+        for (const date of set) d.availability.push({ member_id: memberId, date, state });
+    },
+
+    async latestSchedule(teamId, opts) {
+      const rows = db()
+        .schedules.filter((s) => s.team_id === teamId)
+        .filter((s) => {
+          if (!opts?.reviewableOnly) return true;
+          const st = s.rules_snapshot?.solveStatus;
+          return st === "optimal" || st === "feasible";
+        })
+        .sort((a, b) => b.version - a.version);
+      return rows[0] ?? null;
+    },
+
+    async insertSchedule(teamId, row) {
+      const d = db();
+      await requireMember(d, teamId);
+      const version = d.schedules.filter((s) => s.team_id === teamId).length + 1;
+      const schedule: ScheduleRow = {
+        id: randomUUID(),
+        team_id: teamId,
+        version,
+        status: "draft",
+        created_at: new Date().toISOString(),
+        ...row,
+      };
+      d.schedules.push(schedule);
+      await log(d, teamId, "schedule.generated", { schedule_id: schedule.id, version });
+      return schedule;
+    },
+
+    async listActivity(teamId, limit = 50) {
+      return db()
+        .activity.filter((a) => a.team_id === teamId)
+        .sort((a, b) => b.id - a.id)
+        .slice(0, limit);
+    },
+
+    async logActivity(teamId, action, details) {
+      const d = db();
+      await requireMember(d, teamId);
+      await log(d, teamId, action, details);
+    },
+  };
+}
+
+/** Test helper: forget everything (fresh demo team included). */
+export function resetLocalStore() {
+  delete g.__fillmarkLocalDb;
+}

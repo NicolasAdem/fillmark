@@ -1,0 +1,89 @@
+/**
+ * The team data layer. Every server component and server action goes through a `Store`,
+ * which is either Supabase (real teams, RLS applies) or an in-memory local store used for
+ * the demo team and whenever Supabase isn't configured (dev, CI, e2e). Same interface, so
+ * the UI cannot tell the difference.
+ */
+import "server-only";
+import { isSupabaseConfigured } from "@/lib/env";
+import { DEMO_TEAM_ID } from "@/lib/fixtures/dream-team";
+import type {
+  ActivityRow,
+  AvailabilityRow,
+  HolidayRow,
+  PersonColor,
+  RuleInstanceRow,
+  RuleTemplateId,
+  ScheduleRow,
+  TeamRow,
+} from "@/lib/types";
+import { localStore } from "./store-local";
+import { supabaseStore } from "./store-supabase";
+import type {
+  CreateTeamInput,
+  InvitePreview,
+  MemberSummary,
+  NewSchedule,
+  RulePatch,
+  SessionUser,
+  TeamPatch,
+} from "./types";
+
+export interface Store {
+  readonly kind: "supabase" | "local";
+  getUser(): Promise<SessionUser | null>;
+
+  getTeam(teamId: string): Promise<TeamRow | null>;
+  /** Creates the team and the signed-in person as its first member. Returns the team id. */
+  createTeam(input: CreateTeamInput): Promise<string>;
+  updateTeam(teamId: string, patch: TeamPatch): Promise<void>;
+
+  listMembers(teamId: string): Promise<MemberSummary[]>;
+  /** The signed-in person's member row on this team. */
+  currentMember(teamId: string): Promise<MemberSummary | null>;
+  /** Returns the raw invite token exactly once. */
+  inviteMember(
+    teamId: string,
+    who: { name: string; email: string; color: PersonColor },
+  ): Promise<{ memberId: string; token: string }>;
+  reissueInvite(memberId: string): Promise<string>;
+  removeMember(memberId: string): Promise<void>;
+  invitePreview(token: string): Promise<InvitePreview | null>;
+  /** Returns the team id. */
+  acceptInvite(token: string): Promise<string>;
+
+  listRules(teamId: string): Promise<RuleInstanceRow[]>;
+  insertRules(teamId: string, rows: Array<Omit<RuleInstanceRow, "id" | "team_id">>): Promise<void>;
+  upsertRule(
+    teamId: string,
+    templateId: RuleTemplateId,
+    patch: RulePatch,
+  ): Promise<RuleInstanceRow>;
+
+  listHolidays(teamId: string): Promise<HolidayRow[]>;
+  insertHolidays(teamId: string, rows: Array<Omit<HolidayRow, "team_id">>): Promise<void>;
+  /** Insert, or rename + re-enable when the date already has a holiday. */
+  upsertHoliday(teamId: string, row: Omit<HolidayRow, "team_id">): Promise<void>;
+  setHolidayEnabled(teamId: string, date: string, enabled: boolean): Promise<void>;
+  removeHoliday(teamId: string, date: string): Promise<void>;
+
+  listAvailability(teamId: string): Promise<AvailabilityRow[]>;
+  /** Paint (or clear, with "A") days for one member. */
+  paint(memberId: string, dates: string[], state: AvailabilityRow["state"] | "A"): Promise<void>;
+
+  latestSchedule(teamId: string, opts?: { reviewableOnly?: boolean }): Promise<ScheduleRow | null>;
+  insertSchedule(teamId: string, row: NewSchedule): Promise<ScheduleRow>;
+
+  listActivity(teamId: string, limit?: number): Promise<ActivityRow[]>;
+  logActivity(teamId: string, action: string, details: Record<string, unknown>): Promise<void>;
+}
+
+/** The demo team always lives in the local store; everything else follows the environment. */
+export function getStore(teamId?: string): Store {
+  if (teamId === DEMO_TEAM_ID || !isSupabaseConfigured()) return localStore();
+  return supabaseStore();
+}
+
+export function isLocalMode(): boolean {
+  return !isSupabaseConfigured();
+}

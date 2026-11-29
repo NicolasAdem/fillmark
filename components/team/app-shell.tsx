@@ -1,3 +1,4 @@
+import { Settings } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AvatarStack } from "@/components/ui/avatar";
@@ -12,6 +13,8 @@ export interface AppShellProps {
   team: Pick<TeamRow, "id" | "name" | "year">;
   members: MemberSummary[];
   demo?: boolean;
+  /** Running without Supabase: data lives in memory and sign-in is simulated. */
+  local?: boolean;
   children: React.ReactNode;
 }
 
@@ -19,7 +22,7 @@ export interface AppShellProps {
  * Team app shell: team name top-left, everyone's avatars (a tick = homework done), tabs.
  * People appear by name. Nobody is labelled "admin", ever.
  */
-export function AppShell({ team, members, demo, children }: AppShellProps) {
+export function AppShell({ team, members, demo, local, children }: AppShellProps) {
   const t = useTranslations();
   const initials = teamInitials(members.map((m) => m.name));
   const people = members.map((m, i) => ({
@@ -42,6 +45,8 @@ export function AppShell({ team, members, demo, children }: AppShellProps) {
         <div className="bg-primary-soft px-4 py-2 text-center text-xs text-primary-soft-foreground">
           {t("shell.demoBanner")}
         </div>
+      ) : local ? (
+        <div className="bg-warning/15 px-4 py-2 text-center text-xs">{t("shell.localBanner")}</div>
       ) : null}
       <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
@@ -58,6 +63,13 @@ export function AppShell({ team, members, demo, children }: AppShellProps) {
               max={6}
               aria-label={t("shell.members", { count: members.length })}
             />
+            <Link
+              href={`/t/${team.id}/settings`}
+              aria-label={t("shell.settings")}
+              className="inline-flex size-9 press items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <Settings className="size-[18px]" aria-hidden />
+            </Link>
             <ThemeToggle />
           </div>
         </div>

@@ -1,5 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/team/app-shell";
+import { getStore } from "@/lib/data/store";
 import { getTeamShell } from "@/lib/data/team";
 
 export default async function TeamLayout({
@@ -11,9 +12,15 @@ export default async function TeamLayout({
 }) {
   const { teamId } = await params;
   const shell = await getTeamShell(teamId);
-  if (!shell) notFound();
+  if (!shell) {
+    // Teams you can't see look like teams that don't exist, unless you simply aren't signed in.
+    if (!/^[0-9a-f-]{36}$/i.test(teamId)) notFound();
+    const user = await getStore(teamId).getUser();
+    if (!user) redirect(`/auth/login?next=${encodeURIComponent(`/t/${teamId}`)}`);
+    notFound();
+  }
   return (
-    <AppShell team={shell.team} members={shell.members} demo={shell.demo}>
+    <AppShell team={shell.team} members={shell.members} demo={shell.demo} local={shell.local}>
       {children}
     </AppShell>
   );
