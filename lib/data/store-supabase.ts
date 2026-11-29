@@ -6,7 +6,7 @@
  */
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { Json, RuleInstanceRow, ScheduleRow, TeamRow } from "@/lib/types";
+import type { Json, ReviewRow, RuleInstanceRow, ScheduleRow, TeamRow } from "@/lib/types";
 import { DbError, toErrorCode } from "./result";
 import type { Store } from "./store";
 import type { MemberSummary } from "./types";
@@ -342,6 +342,47 @@ export function supabaseStore(): Store {
         .select("*")
         .single();
       return check(res) as ScheduleRow;
+    },
+
+    async listReviews(teamId) {
+      const client = await sb();
+      const schedules = list(await client.from("schedules").select("id").eq("team_id", teamId));
+      if (!schedules.length) return [];
+      const res = await client
+        .from("reviews")
+        .select("*")
+        .in(
+          "schedule_id",
+          schedules.map((s) => s.id),
+        );
+      return list(res) as ReviewRow[];
+    },
+
+    async submitReview(scheduleId, input) {
+      const client = await sb();
+      const schedule = check(
+        await client.from("schedules").select("team_id").eq("id", scheduleId).maybeSingle(),
+      );
+      const member = await store.currentMember(schedule.team_id);
+      if (!member) throw new DbError("not_a_member");
+      // The database guards the rest (draft only, comment required) and moves the schedule
+      // and team to rejected / approved with its triggers.
+      done(
+        await client.from("reviews").upsert(
+          {
+            schedule_id: scheduleId,
+            member_id: member.id,
+            decision: input.decision,
+            reason_category: input.decision === "changes" ? input.reason : null,
+            comment: input.decision === "changes" ? input.comment : null,
+          },
+          { onConflict: "schedule_id,member_id" },
+        ),
+      );
+      const after = check(
+        await client.from("schedules").select("status").eq("id", scheduleId).single(),
+      );
+      return { scheduleStatus: after.status };
     },
 
     async listActivity(teamId, limit = 50) {

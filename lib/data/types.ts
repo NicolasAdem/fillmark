@@ -16,6 +16,7 @@ import type {
   ScheduleRow,
   TeamRow,
 } from "@/lib/types";
+import type { ReviewInput } from "./review";
 
 export type MemberSummary = Pick<
   MemberRow,
@@ -88,3 +89,10 @@ export interface GenerateSnapshot {
 }
 
 export type { ActivityRow, CoverageOverrideRow, HolidayRow, RuleTemplateId };
+
+/** What a review did to the schedule (the database triggers' result). */
+export interface ReviewOutcome {
+  scheduleStatus: ScheduleRow["status"];
+}
+
+export type { ReviewInput };

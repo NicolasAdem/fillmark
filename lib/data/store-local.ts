@@ -15,12 +15,14 @@ import type {
   CoverageOverrideRow,
   HolidayRow,
   MemberRow,
+  ReviewRow,
   RuleInstanceRow,
   ScheduleRow,
   TeamRow,
 } from "@/lib/types";
 import { diffRecords } from "./activity";
 import { DbError } from "./result";
+import { statusAfterReview } from "./review";
 import type { Store } from "./store";
 import type { MemberSummary } from "./types";
 
@@ -34,6 +36,7 @@ interface LocalDb {
   coverageOverrides: CoverageOverrideRow[];
   rules: RuleInstanceRow[];
   schedules: ScheduleRow[];
+  reviews: ReviewRow[];
   activity: ActivityRow[];
   users: Map<string, string>;
   seq: number;
@@ -51,6 +54,7 @@ function db(): LocalDb {
       coverageOverrides: [],
       rules: [],
       schedules: [],
+      reviews: [],
       activity: [],
       users: new Map(),
       seq: 1,
@@ -468,6 +472,64 @@ export function localStore(): Store {
       d.schedules.push(schedule);
       await log(d, teamId, "schedule.generated", { schedule_id: schedule.id, version });
       return schedule;
+    },
+
+    async listReviews(teamId) {
+      const d = db();
+      const ids = new Set(d.schedules.filter((s) => s.team_id === teamId).map((s) => s.id));
+      return d.reviews.filter((r) => ids.has(r.schedule_id));
+    },
+
+    async submitReview(scheduleId, input) {
+      const d = db();
+      const schedule = d.schedules.find((s) => s.id === scheduleId);
+      if (!schedule) throw new DbError("not_a_member");
+      const actor = await requireMember(d, schedule.team_id);
+      if (schedule.status !== "draft") throw new DbError("schedule_closed");
+      if (input.decision === "changes" && !input.comment.trim()) {
+        throw new DbError("invalid_input", "changes_need_a_comment");
+      }
+
+      const review: ReviewRow = {
+        schedule_id: scheduleId,
+        member_id: actor.id,
+        decision: input.decision,
+        reason_category: input.decision === "changes" ? input.reason : null,
+        comment: input.decision === "changes" ? input.comment : null,
+        created_at: new Date().toISOString(),
+      };
+      d.reviews = d.reviews.filter(
+        (r) => !(r.schedule_id === scheduleId && r.member_id === actor.id),
+      );
+      d.reviews.push(review);
+
+      // Mirrors apply_review() in the init migration.
+      if (input.decision === "changes") {
+        schedule.status = "rejected";
+        await log(d, schedule.team_id, "review.changes", {
+          schedule_id: scheduleId,
+          member_id: actor.id,
+          reason_category: review.reason_category,
+          comment: review.comment,
+        });
+        return { scheduleStatus: schedule.status };
+      }
+      await log(d, schedule.team_id, "review.approved", {
+        schedule_id: scheduleId,
+        member_id: actor.id,
+      });
+      const next = statusAfterReview(
+        schedule.status,
+        membersOf(d, schedule.team_id),
+        d.reviews.filter((r) => r.schedule_id === scheduleId),
+      );
+      if (next === "approved") {
+        schedule.status = "approved";
+        const team = d.teams.get(schedule.team_id);
+        if (team) d.teams.set(team.id, { ...team, status: "approved" });
+        await log(d, schedule.team_id, "schedule.approved", { schedule_id: scheduleId });
+      }
+      return { scheduleStatus: schedule.status };
     },
 
     async listActivity(teamId, limit = 50) {

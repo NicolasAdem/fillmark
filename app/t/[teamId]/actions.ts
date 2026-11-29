@@ -1,9 +1,10 @@
 "use server";
 
+import { after } from "next/server";
 import { serverEnv } from "@/lib/env";
 import { saveCoverage } from "@/lib/data/coverage";
 import { isReviewable } from "@/lib/data/generate";
-import { joinUrl, sendInviteMail, sendNudgeMail } from "@/lib/data/mail";
+import { joinUrl, sendDraftReady, sendInviteMail, sendNudgeMail } from "@/lib/data/mail";
 import { isEmail } from "@/lib/data/invitees";
 import { planPatch, type PatchOp } from "@/lib/data/patch";
 import { NUDGE_COOLDOWN_MS, nudgeAvailableAt } from "@/lib/data/progress";
@@ -117,7 +118,26 @@ export async function saveScheduleAction(input: {
     // rules_snapshot.solveStatus marks them unreviewable (nobody can approve them).
     const schedule = await store.insertSchedule(input.teamId, input.record);
     const reviewable = isReviewable(status);
-    if (reviewable) await store.updateTeam(input.teamId, { status: "review" });
+    if (reviewable) {
+      await store.updateTeam(input.teamId, { status: "review" });
+      // Tell everyone the draft is ready (review agent's template), after the response.
+      const [team, members] = await Promise.all([
+        store.getTeam(input.teamId),
+        store.listMembers(input.teamId),
+      ]);
+      if (team) {
+        after(() =>
+          sendDraftReady({
+            teamId: team.id,
+            teamName: team.name,
+            year: team.year,
+            version: schedule.version,
+            scheduleId: schedule.id,
+            to: members.map((m) => m.email),
+          }),
+        );
+      }
+    }
     return { ok: true, data: { scheduleId: schedule.id, version: schedule.version, reviewable } };
   } catch (err) {
     return fail(err);

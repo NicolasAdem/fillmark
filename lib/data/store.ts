@@ -14,6 +14,7 @@ import type {
   HolidayRow,
   PersonColor,
   RuleInstanceRow,
+  ReviewRow,
   RuleTemplateId,
   ScheduleRow,
   TeamRow,
@@ -26,6 +27,8 @@ import type {
   InvitePreview,
   MemberSummary,
   NewSchedule,
+  ReviewInput,
+  ReviewOutcome,
   RulePatch,
   SessionUser,
   TeamPatch,
@@ -86,6 +89,15 @@ export interface Store {
   insertSchedule(teamId: string, row: NewSchedule): Promise<ScheduleRow>;
   /** Every version, oldest first (version switcher and "what changed" diffs). */
   listSchedules(teamId: string): Promise<ScheduleRow[]>;
+
+  /** Every review on every version of this team's schedule. */
+  listReviews(teamId: string): Promise<ReviewRow[]>;
+  /**
+   * Record (or change) the signed-in person's decision on a draft. Closed schedules throw
+   * `schedule_closed`. Any "changes" rejects the schedule; all approvals approve it and
+   * the team. Mirrors the reviews triggers in Postgres.
+   */
+  submitReview(scheduleId: string, input: ReviewInput): Promise<ReviewOutcome>;
 
   listActivity(teamId: string, limit?: number): Promise<ActivityRow[]>;
   /** Newest activity row with this action (by this member, when given). */

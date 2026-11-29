@@ -1,32 +1,38 @@
-import { Button, Heading, Text } from "@react-email/components";
 import { getTranslator } from "@/lib/i18n/translator";
-import { EmailLayout, emailStyles } from "./components/layout";
+import { EmailLayout } from "./components/layout";
+import { CodeBox, EmailHeading, EmailText, PrimaryButton, SmallText } from "./components/parts";
 
 export interface InviteEmailProps {
   team: string;
   year: number;
   inviter: string;
-  /** Absolute URL: `${APP_URL}/join/${token}` */
+  /** Absolute magic link: `${APP_URL}/join/${token}` */
   url: string;
+  /** Optional 6-digit sign-in code, shown under the button when we have a fresh one. */
+  code?: string;
 }
 
-export function inviteSubject(props: InviteEmailProps) {
-  const { team, year, inviter } = props;
+export function inviteSubject({ team, year, inviter }: InviteEmailProps) {
   return getTranslator("emails.invite")("subject", { team, year, inviter });
 }
 
-/** Sent by the team agent when someone is invited. Owner of the design: review agent. */
+/** "Anna added you to Dream Team's 2027 schedule. It takes about 5 minutes." */
 export default function InviteEmail(props: InviteEmailProps) {
   const t = getTranslator("emails");
+  const values = { team: props.team, year: props.year, inviter: props.inviter };
   return (
     <EmailLayout preview={t("invite.preview")} footer={t("footerWhy", { team: props.team })}>
-      <Heading as="h1" style={emailStyles.heading}>
-        {t("invite.heading", { team: props.team, year: props.year })}
-      </Heading>
-      <Text style={emailStyles.body}>{t("invite.body", { inviter: props.inviter })}</Text>
-      <Button href={props.url} style={emailStyles.button}>
-        {t("invite.cta")}
-      </Button>
+      <EmailHeading>{t("invite.heading", values)}</EmailHeading>
+      <EmailText>{t("invite.body")}</EmailText>
+      <PrimaryButton href={props.url}>{t("invite.cta")}</PrimaryButton>
+      {props.code ? (
+        <>
+          <SmallText>{t("invite.codeLabel")}</SmallText>
+          <CodeBox code={props.code} />
+          <SmallText>{t("invite.codeNote")}</SmallText>
+        </>
+      ) : null}
+      <SmallText>{t("linkNote")}</SmallText>
     </EmailLayout>
   );
 }
@@ -36,4 +42,5 @@ InviteEmail.PreviewProps = {
   year: 2027,
   inviter: "Anna",
   url: "https://fillmark.ai/join/preview-token",
+  code: "482913",
 } satisfies InviteEmailProps;
