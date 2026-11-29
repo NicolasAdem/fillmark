@@ -1100,9 +1100,12 @@
   },
   "errors": {
     "notFoundTitle": "This page took a day off",
-    "notFoundBody": "We couldn't find what you were looking for. It may have moved, or you may not have access.",
+    "notFoundBody": "We couldn't find that page. It may have moved, the team may have been deleted, or you may be signed in with a different email.",
     "genericTitle": "Something went sideways",
-    "genericBody": "It's not you, it's us. Try again in a moment."
+    "genericBody": "It's not you, it's us. Try again in a moment.",
+    "backHome": "Back to Fillmark",
+    "myTeams": "Your teams",
+    "help": "Help"
   },
   "team": {
     "fields": {

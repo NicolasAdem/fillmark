@@ -1,6 +1,7 @@
 "use client";
 
 import { CloudOff } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,14 @@ export default function ErrorBoundary({
         icon={<CloudOff />}
         title={t("errors.genericTitle")}
         description={t("errors.genericBody")}
-        action={<Button onClick={reset}>{t("common.retry")}</Button>}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button onClick={reset}>{t("common.retry")}</Button>
+            <Button asChild variant="outline">
+              <Link href="/">{t("errors.backHome")}</Link>
+            </Button>
+          </div>
+        }
       />
     </main>
   );

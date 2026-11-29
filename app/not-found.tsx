@@ -14,9 +14,17 @@ export default async function NotFound() {
         title={t("errors.notFoundTitle")}
         description={t("errors.notFoundBody")}
         action={
-          <Button asChild variant="outline">
-            <Link href="/">{t("shell.backToHome")}</Link>
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button asChild>
+              <Link href="/me">{t("errors.myTeams")}</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/">{t("errors.backHome")}</Link>
+            </Button>
+            <Button asChild variant="ghost">
+              <Link href="/help">{t("errors.help")}</Link>
+            </Button>
+          </div>
         }
       />
     </main>

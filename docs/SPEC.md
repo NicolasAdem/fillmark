@@ -1,6 +1,8 @@
 # Fillmark — product spec, contract and conventions
 
-Contract version: **1.2** (2026-11-29). What changed since 1.1 (and 1.0): see §11.
+Contract version: **1.3** (2026-11-30, launch). What changed since 1.2 (and before): see §11.
+Operations: `docs/DEPLOY.md` (reference), `docs/LAUNCH.md` (founder checklist),
+`docs/RESTORE.md` (backups).
 
 This is the source of truth for everyone building Fillmark (fillmark.ai). Read it end to end
 before your first commit. Sections 1–4 restate the founding brief verbatim; section 5 records
@@ -85,6 +87,16 @@ app/api/feed/download/[teamId]  Excel / CSV / .ics snapshot downloads (v1.2)
 app/api/feed/print/[teamId]     the year on one printable page (v1.2)
 app/api/solve/route.ts          solver endpoint (Node runtime, HiGHS)
 app/dev/emails/                 every email template rendered with sample props (dev only)
+app/me/                         "Your teams": every team, download my data, delete account (v1.3)
+app/(marketing)/help/           FAQ + mailto (v1.3)
+app/api/cron/reminders/         daily job: reminders, purge (v1.3, CRON_SECRET)
+app/api/me/export/              "Download my data" JSON (v1.3)
+app/api/client-errors/          browser error tunnel to Sentry (v1.3)
+lib/limits.ts                   persisted abuse and cost limits (v1.3)
+lib/reminders/due.ts            which reminders are due (pure, tested) (v1.3)
+lib/monitoring/                 Sentry envelope sender + PII scrubber (v1.3)
+scripts/backup.sh, restore.sh   encrypted pg_dump and its restore (v1.3)
+scripts/db-migrate.ts           apply migrations over HTTPS (Management API) (v1.3)
 lib/solver/                     model builder, solver, conflict explainer
 lib/types.ts                    shared types
 lib/solver-contract.json        JSON Schema of solve request/response
@@ -99,9 +111,10 @@ docs/SPEC.md, docs/BRAND.md     spec and design system
 ### Data model
 
 - teams: id, name, year, country, region, week_start, coverage_weekday, coverage_weekend,
-  coverage_holiday, status (collecting, generating, review, approved), created_by
+  coverage_holiday, status (collecting, generating, review, approved), created_by;
+  v1.3: created_at, deleted_at, deleted_by, previous_team_id, history (jsonb)
 - members: id, team_id, user_id, name, email, color, submitted_at, joined_at,
-  invite_token_hash
+  invite_token_hash; v1.3: invited_at
 - availability: member_id, date, state (U, PW, PN); Available is the default and is not
   stored
 - holidays: team_id, date, name, enabled
@@ -111,9 +124,12 @@ docs/SPEC.md, docs/BRAND.md     spec and design system
 - schedules: id, team_id, version, status (draft, rejected, approved), assignments (jsonb
   date -> member ids), stats, fairness, conflicts, rules_snapshot, created_at
 - reviews: schedule_id, member_id, decision (approve, changes), reason_category, comment,
-  created_at
+  created_at; v1.3: id (surrogate key), member_id nullable (set null when the person leaves)
 - calendar_feeds: member_id, token_hash, created_at, revoked_at
 - activity: team_id, member_id, action, details, created_at
+- rate_events (v1.3, server only): bucket, key_hash (sha256), at
+- reminders (v1.3, server only): team_id, member_id, kind (homework, review), cycle, n (1-2),
+  sent_at; unique (member_id, kind, cycle, n)
 
 ### Solve contract (POST /api/solve)
 
@@ -263,23 +279,63 @@ Automatic, via triggers:
   (email, source, created_at; unique on `lower(email)`). RLS on with no policies, no client
   privileges; only the service role inserts (the landing page's server action).
 
+- **Launch (v1.3, migration `20261130000000_launch.sql`):**
+
+  | Need                                             | Use                                                                                            |
+  | ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+  | Join every team that invited my address          | `rpc("claim_invites")` → count (called after each sign-in)                                     |
+  | Leave (last one out deletes the team)            | `rpc("leave_team", { p_team_id })`                                                             |
+  | Soft-delete (type the name) / undo within 7 days | `rpc("delete_team", { p_team_id, p_confirm_name })`, `rpc("restore_team", …)`                  |
+  | Next year (approved teams; copies team + people) | `rpc("plan_next_year", { p_team_id, p_history })` → rows with new member ids and invite tokens |
+  | Years of this team I'm on                        | `rpc("team_years", { p_team_id })`                                                             |
+  | Download my data / delete my account (DB half)   | `rpc("export_my_data")`, `rpc("delete_my_account_data")`                                       |
+  | Take a rate-limit slot (service role)            | `rpc("rate_take", { p_bucket, p_key, p_max, p_window_seconds })` → 0 or seconds to wait        |
+  | Health ping (service role)                       | `rpc("health_ping")`                                                                           |
+
+  `create_team` allows 5 teams per email per day (also counted by `plan_next_year`);
+  `invite_member` / `reissue_invite` 50 per team per day; both raise `rate_limited`.
+  Removing a member keeps their reviews anonymised (`member_id` null) and approves the latest
+  draft if everyone left has approved it. Lifecycle columns have no client privileges: only
+  the RPCs change them. Activity: `member.left`, `team.deleted`, `team.restored`,
+  `team.next_year`, `reminder.sent`. Activity for a team being deleted is skipped.
+
+- **Daily job (v1.3, `20261130000100_launch_cron.sql`):** `pg_net` + `pg_cron` schedule
+  `fillmark-daily` (07:15 UTC) → `private.call_app('/api/cron/reminders')`, with the URL and
+  `CRON_SECRET` from Vault (`fillmark_app_url`, `fillmark_cron_secret`). Skipped where the
+  extensions don't exist (PGlite).
+
 Error codes raised (`DbErrorCode` in `database.types.ts`): `not_signed_in`, `not_a_member`,
 `already_joined`, `invite_not_found`, `invite_claimed`, `email_mismatch`, `not_your_feed`,
-`not_your_homework`, `schedule_closed`, `wrong_team`, `team_full`, `team_locked` (v1.2). Map
-them to friendly copy (`team.errors.*`). The app adds `demo_read_only` (§5.5).
+`not_your_homework`, `schedule_closed`, `wrong_team`, `team_full`, `team_locked` (v1.2),
+`rate_limited`, `name_mismatch`, `too_late`, `already_planned`, `not_approved`,
+`team_deleted` (v1.3). Map them to friendly copy (`team.errors.*`). The app adds
+`demo_read_only` (§5.5), `maintenance`, `signups_paused`, `too_many_codes`, `too_many_teams`,
+`too_many_invites` (v1.3).
 
 Realtime is enabled for `members`, `schedules`, `reviews`, `activity`.
 
-The RLS suite (`supabase/tests/rls.test.ts`) runs the migration in PGlite on every
-`pnpm test`. Add a case when you add a policy.
+The access suites (`supabase/tests/rls.test.ts`, `launch.test.ts`, `waitlist.test.ts`) run
+every migration in PGlite on every `pnpm test`, and against the real project with
+`pnpm test:db:remote` (same tests, `supabase/tests/harness.ts`, throwaway users, cleaned up).
+Add a case when you add a policy. RLS audit (v1.3): every table in `public` has RLS on;
+`waitlist`, `rate_events` and `reminders` have no client privileges at all (service role
+only); `coverage_overrides` follows team settings; anonymous clients have no table
+privileges.
 
 ### 5.4 Auth
 
-Passwordless. `supabase.auth.signInWithOtp({ email, options: { emailRedirectTo } })` sends one
-email with both the magic link and the 6-digit code, valid 15 minutes (`otp_expiry = 900`) (template:
-`supabase/templates/magic_link.html`). The link lands on `app/auth/confirm/route.ts`; the
-code is verified client-side with `supabase.auth.verifyOtp({ email, token, type: "email" })`
-(radix-ui ships `unstable_OneTimePasswordField`). `proxy.ts` refreshes the session cookie.
+Passwordless. The server asks Supabase for the link and the 6-digit code
+(`auth.admin.generateLink`, `lib/data/auth.ts`) and sends them with our own template
+(`emails/login-code.tsx`) through Resend; Supabase's mailer is never used (why:
+docs/DEPLOY.md §1). Codes and links last 15 minutes (`otp_expiry = 900`, OTP length 6).
+The link lands on `app/auth/confirm/route.ts`, which only redirects to an interstitial whose
+button spends the token (mail scanners pre-click links); the code is verified with
+`verifyOtp({ email, token, type: "email" })`. After either, `claim_invites` joins the teams
+that invited the address. `proxy.ts` refreshes the session cookie.
+
+Limits (v1.3, `lib/limits.ts`, in `rate_events`): 5 codes per address per hour, one per
+30 s, 30 per IP per hour. Keys work in both formats: `sb_publishable_…` / `sb_secret_…` (or
+legacy JWTs); a secret key in a `NEXT_PUBLIC_` variable is refused.
 
 Clients: `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (RSC, actions, routes),
 `lib/supabase/admin.ts` (service role, bypasses RLS; feeds, cron, seed only).
@@ -315,7 +371,16 @@ and never locks unless `?locked=1`.
 
 Local mode: with no Supabase configured, every team (not only the demo) lives in an
 in-memory store (`lib/data/store-local.ts`), sign-in is simulated (any code is `123456`) and
-emails land in `/auth/dev-outbox`. The Playwright journeys run this way. The demo team is
+emails land in `/auth/dev-outbox`.
+
+**Fail closed (v1.3).** `backendMode()` (`lib/env.ts`): `supabase`, `local` or
+`maintenance`. A production build whose `APP_URL` isn't localhost (or has no `APP_URL`) is a
+real deployment: without a complete Supabase config it is `maintenance`, never `local`. Then
+`/new`, `/join`, `/auth`, `/me` and real team pages render `<Maintenance />`
+(`components/team/maintenance.tsx`), `getStore()` throws `maintenance`, `/api/health`
+answers 503, and `/t/demo` keeps working. `devToolsAllowed()` (the fixed code,
+`/auth/dev-outbox`, `/dev/emails`) is false on every real deployment. Playwright runs
+`next start` with `APP_URL=http://localhost:…`. The Playwright journeys run this way. The demo team is
 read-only for writes from the painter (its paint stays in the tab).
 
 ### 5.6 The team data layer (`lib/data`)
@@ -345,6 +410,10 @@ const store = getStore(teamId);
 | Exports (v1.2)                 | `approvedSchedule(teamId)` (latest approved; drafts are never exported)  |
 | Calendar feeds (v1.2)          | `rotateFeedToken`, `revokeFeed`, `activeFeed` (yourself), `resolveFeed`  |
 | Activity                       | `listActivity`, `lastActivity(teamId, action, memberId?)`, `logActivity` |
+| Your teams (v1.3)              | `listMyTeams()`, `claimInvites()`                                        |
+| Lifecycle (v1.3)               | `leaveTeam`, `deleteTeam(teamId, confirmName)`, `restoreTeam`            |
+| Next year (v1.3)               | `planNextYear(teamId, history)`, `teamYears(teamId)`                     |
+| Your data (v1.3)               | `exportMyData()`, `deleteMyAccountData()` (+ `deleteAccount()` in auth)  |
 
 `listSchedules` is the one implementation (views and review both asked for it); review
 screens read it newest first through `components/review/load.ts`. `submitReview` mirrors
@@ -378,6 +447,35 @@ terminated when it answers (`lib/solver/thread.ts`); `/api/health` reports `thre
 - **CSS** is inlined into the HTML (`experimental.inlineCss`).
 
 ---
+
+### 5.8 Launch features (v1.3)
+
+- **Self-service:** remove (any member, confirmation, `member.removed`), leave
+  (`DangerZone`), delete team (type the name; everyone emailed `emails/team-deleted.tsx`;
+  the team page becomes "Undo" until purge after 7 days; feeds and exports stop meanwhile),
+  delete account (type your email; leaves every team, anonymises reviews and activity,
+  deletes the auth user), download my data (`/api/me/export`), `/help`.
+- **Next year:** "Plan {year+1}" on an approved team's home (`lib/data/next-year.ts`): same
+  people (invites emailed), rules copied with member ids remapped (W4, P1), next year's
+  date-holidays (holidays switched off this year stay off, by name), `teams.history.previous`
+  = this year's per-person counts by email, shown on the rules page (`HistoryNote`). The
+  team home links the years (`YearSwitcher`).
+- **Reminders:** `lib/reminders/due.ts` + `app/api/cron/reminders`; templates `ReminderEmail`
+  topics `homeworkAuto` / `reviewAuto`; unjoined people get a sign-in link
+  (`claim_invites` joins them). Idempotent via the `reminders` table and Resend idempotency
+  keys.
+- **Limits:** see §5.4 and docs/DEPLOY.md §7. `SIGNUPS_PAUSED=true` pauses `/new` and
+  `createTeamAction` politely (next year still works). IP limits skip requests without a
+  client address.
+- **Monitoring:** `/api/health` (database ping, solver, mode; 503 when not ok), optional
+  Sentry (`instrumentation.ts`, `/api/client-errors`, `lib/monitoring`; scrubbed).
+- **Security:** headers in `next.config.mjs` (CSP with `frame-ancestors 'none'`, HSTS,
+  `Referrer-Policy` strict-origin-when-cross-origin and `no-referrer` on `/join` and `/auth`,
+  nosniff, Permissions-Policy, COOP); `pnpm scan:bundle` fails CI on secrets in the browser
+  bundle.
+- **Backups:** `.github/workflows/backup.yml` nightly, `scripts/backup.sh` /
+  `scripts/restore.sh`, 30-day artifacts. Dependabot weekly (npm, actions; minor+patch
+  grouped).
 
 ## 6. Folder ownership
 
@@ -417,17 +515,18 @@ Every user-facing string lives in `messages/en.json`. No literals in JSX, includ
 
 Namespaces in use (v1.2) and their owners:
 
-| Namespace                                              | Owner                            |
-| ------------------------------------------------------ | -------------------------------- |
-| `meta`, `common`, `brand`, `theme`, `states`, `errors` | foundation (append-only for all) |
-| `team`, `newTeam`, `join`, `home`, `rules`, `shell`    | team                             |
-| `nav`                                                  | team (tab bar and sidebar)       |
-| `painter`, `availability` (page title)                 | painter                          |
-| `solver`                                               | solver                           |
-| `schedule`, `stats`                                    | views                            |
-| `review`, `emails`                                     | review                           |
-| `export`                                               | exports                          |
-| `marketing`                                            | landing                          |
+| Namespace                                                           | Owner                            |
+| ------------------------------------------------------------------- | -------------------------------- |
+| `meta`, `common`, `brand`, `theme`, `states`, `errors`              | foundation (append-only for all) |
+| `team`, `newTeam`, `join`, `home`, `rules`, `shell`                 | team                             |
+| `nav`                                                               | team (tab bar and sidebar)       |
+| `painter`, `availability` (page title)                              | painter                          |
+| `solver`                                                            | solver                           |
+| `schedule`, `stats`                                                 | views                            |
+| `review`, `emails`                                                  | review                           |
+| `export`                                                            | exports                          |
+| `marketing`                                                         | landing                          |
+| `account`, `maintenance`, `team.lifecycle`, `marketing.help` (v1.3) | launch                           |
 
 The scaffold's `landing` placeholder namespace is gone (the landing page uses `marketing`).
 Shared error codes live under `team.errors` (`ErrorCode` in `lib/data/result.ts`); the
@@ -491,6 +590,32 @@ together.
 3. Weekend days per country (Fri/Sat regions) instead of fixed Sat/Sun.
 
 ## 11. Contract changelog
+
+### 1.3 (2026-11-30, launch)
+
+- **Schema:** migrations `20261130000000_launch.sql` (teams lifecycle + next-year columns,
+  `members.invited_at`, reviews outlive their author, `rate_events`, `reminders`, the RPCs in
+  §5.3, limits inside `create_team` / `invite_member` / `reissue_invite`, `log_activity`
+  skips deleted teams) and `20261130000100_launch_cron.sql` (pg_cron + pg_net + Vault).
+  Applied to the live project; access suites pass there (`pnpm test:db:remote`).
+- **Types:** `TeamRow` + `created_at`, `deleted_at`, `deleted_by`, `previous_team_id`,
+  `history` (`TeamHistory`); `MemberRow.invited_at`; `ReviewRow.id`, `member_id: UUID | null`;
+  new activity actions; `RateEventRow`, `ReminderRow`, RPC typings and error codes in
+  `database.types.ts`; `ERROR_CODES` + 11 codes.
+- **Store:** `listMyTeams`, `claimInvites`, `leaveTeam`, `deleteTeam`, `restoreTeam`,
+  `planNextYear`, `teamYears`, `exportMyData`, `deleteMyAccountData` (both backends);
+  `getStore()` returns a store that throws `maintenance` in production without Supabase.
+- **Env:** `backendMode()`, `devToolsAllowed()`, `signupsPaused()`, new key names accepted,
+  secret keys refused in public vars. New optional `SENTRY_DSN`, `SIGNUPS_PAUSED`.
+- **Routes/pages:** `/me`, `/help`, `/api/cron/reminders`, `/api/me/export`,
+  `/api/client-errors`, `app/global-error.tsx`; sign-in lands on `/me` by default.
+- **Emails:** `team-deleted`, automatic reminder topics; Resend 429s are retried, replies go to
+  hello@fillmark.ai.
+- **Tests:** `supabase/tests/launch.test.ts` + harness (PGlite and remote),
+  `lib/reminders/due.test.ts`, `lib/limits.test.ts`, `lib/env.test.ts`,
+  `lib/monitoring/*.test.ts`, `lib/data/next-year.test.ts`, `tests/e2e/self-service.spec.ts`,
+  `tests/e2e-real/journey.spec.ts` (real Supabase + Resend).
+- **Docs:** DEPLOY rewritten, LAUNCH and RESTORE added, screenshots in `docs/screenshots`.
 
 ### 1.2 (2026-11-29, integration of views, review, exports and landing)
 

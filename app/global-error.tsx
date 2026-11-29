@@ -39,7 +39,7 @@ export default function GlobalError({
               href="/"
               className="inline-flex h-10 items-center rounded-lg border px-4 text-sm font-medium"
             >
-              {messages.shell.backToHome}
+              {messages.errors.backHome}
             </Link>
           </div>
         </main>

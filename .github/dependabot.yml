@@ -1,0 +1,28 @@
+# Weekly dependency updates. Minor and patch bumps arrive as one grouped PR per ecosystem;
+# majors come one by one. CI runs on every PR (ci.yml), so a green PR is safe to merge.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    groups:
+      actions:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: ci

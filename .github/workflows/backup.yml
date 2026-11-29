@@ -1,0 +1,54 @@
+name: Nightly backup
+
+# Encrypted pg_dump of the Supabase database, kept 30 days as a workflow artifact.
+# Needs two repository secrets (docs/LAUNCH.md): SUPABASE_DB_URL (the Session pooler URI,
+# which works over IPv4 like GitHub's runners) and BACKUP_PASSPHRASE. Restore: docs/RESTORE.md.
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # 03:17 UTC every night
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Dump, encrypt, upload
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check the secrets are set
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Add the SUPABASE_DB_URL and BACKUP_PASSPHRASE repository secrets (docs/LAUNCH.md)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - name: Install pg_dump 17 (matches Supabase's Postgres)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Back up
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: scripts/backup.sh backup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fillmark-backup-${{ github.run_id }}
+          path: backup/*.tar.gpg
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0 # already encrypted

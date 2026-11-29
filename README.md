@@ -35,35 +35,43 @@ pnpm db:seed
 
 ## Environment variables
 
-| Name                            | Where                         | Required          | Purpose                                            |
-| ------------------------------- | ----------------------------- | ----------------- | -------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`      | browser + server (build time) | for real data     | Supabase project URL                               |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server (build time) | for real data     | anon / publishable key (RLS applies)               |
-| `SUPABASE_SERVICE_ROLE_KEY`     | server only                   | feeds, cron, seed | service-role key; bypasses RLS                     |
-| `RESEND_API_KEY`                | server only                   | to send email     | Resend API key; without it emails are logged       |
-| `EMAIL_FROM`                    | server only                   | no                | sender, default `Fillmark <hello@fillmark.ai>`     |
-| `APP_URL`                       | server only                   | in production     | absolute origin for links in emails and feeds      |
-| `CRON_SECRET`                   | server only                   | for reminders     | bearer secret Supabase cron sends to `/api/cron/*` |
-| `SOLVER_URL`                    | server only                   | no                | remote solver (same JSON contract); HiGHS fallback |
-| `SOLVER_THREAD`                 | server only                   | no                | `off` = solve on the main thread (workaround only) |
+| Name                            | Where                         | Required         | Purpose                                              |
+| ------------------------------- | ----------------------------- | ---------------- | ---------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | browser + server (build time) | for real data    | Supabase project URL                                 |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server (build time) | for real data    | anon / publishable key (RLS applies)                 |
+| `SUPABASE_SERVICE_ROLE_KEY`     | server only                   | yes (production) | `sb_secret_…` (or legacy service_role); never public |
+| `RESEND_API_KEY`                | server only                   | to send email    | Resend API key; without it emails are logged         |
+| `EMAIL_FROM`                    | server only                   | no               | sender, default `Fillmark <hello@fillmark.ai>`       |
+| `APP_URL`                       | server only                   | in production    | absolute origin for links in emails and feeds        |
+| `CRON_SECRET`                   | server only                   | yes (production) | bearer secret Supabase cron sends to `/api/cron/*`   |
+| `SENTRY_DSN`                    | server (build time)           | no               | error reports to Sentry, scrubbed (no SDK)           |
+| `SIGNUPS_PAUSED`                | server only                   | no               | `true` pauses new teams with a polite message        |
+| `SOLVER_URL`                    | server only                   | no               | remote solver (same JSON contract); HiGHS fallback   |
+| `SOLVER_THREAD`                 | server only                   | no               | `off` = solve on the main thread (workaround only)   |
 
 ## Scripts
 
-| Script                              | What it does                                              |
-| ----------------------------------- | --------------------------------------------------------- |
-| `pnpm dev`                          | Dev server                                                |
-| `pnpm build` / `pnpm start`         | Production build / server (what Hostinger runs)           |
-| `pnpm lint`                         | ESLint (zero warnings)                                    |
-| `pnpm format` / `pnpm format:check` | Prettier                                                  |
-| `pnpm typecheck`                    | Route types + `tsc --noEmit`                              |
-| `pnpm test`                         | Vitest: unit tests + RLS tests (migration runs in PGlite) |
-| `pnpm e2e`                          | Playwright (smoke + journeys) against `pnpm build` output |
-| `pnpm check`                        | lint + format + typecheck + test                          |
-| `pnpm db:seed`                      | Seed the Dream Team into Supabase (`--fresh` to recreate) |
-| `pnpm email:dev`                    | Preview React Email templates on :3001                    |
+| Script                              | What it does                                               |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `pnpm dev`                          | Dev server                                                 |
+| `pnpm build` / `pnpm start`         | Production build / server (what Hostinger runs)            |
+| `pnpm lint`                         | ESLint (zero warnings)                                     |
+| `pnpm format` / `pnpm format:check` | Prettier                                                   |
+| `pnpm typecheck`                    | Route types + `tsc --noEmit`                               |
+| `pnpm test`                         | Vitest: unit tests + RLS tests (migration runs in PGlite)  |
+| `pnpm e2e`                          | Playwright (smoke + journeys) against `pnpm build` output  |
+| `pnpm check`                        | lint + format + typecheck + test                           |
+| `pnpm db:seed`                      | Seed the Dream Team into Supabase (`--fresh` to recreate)  |
+| `pnpm email:dev`                    | Preview React Email templates on :3001                     |
+| `pnpm scan:bundle`                  | Fail if a secret reached the browser bundle (after build)  |
+| `pnpm db:migrate`                   | Apply migrations over HTTPS (`SUPABASE_ACCESS_TOKEN`)      |
+| `pnpm test:db:remote`               | The RLS/access suites against the real project             |
+| `pnpm e2e:real`                     | The whole journey on real Supabase + Resend (test inboxes) |
 
 CI (`.github/workflows/ci.yml`) runs lint, format, typecheck, unit tests, a production
-build and the e2e smoke tests on every push and pull request.
+build, the bundle secret scan and the e2e journeys on every push and pull request.
+`backup.yml` backs the database up nightly; Dependabot opens weekly update PRs.
+Deploying: `docs/DEPLOY.md`. Launching: `docs/LAUNCH.md`. Restoring: `docs/RESTORE.md`.
 
 ## Layout
 

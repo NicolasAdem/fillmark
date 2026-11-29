@@ -139,7 +139,7 @@ export function SettingsPanel({
           {members.map((m, i) => (
             <li key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
               <Avatar person={{ name: m.name, color: m.color, initials: initials[i] }} />
-              <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex min-w-36 flex-1 flex-col">
                 <span className="truncate text-[15px] font-medium">
                   {m.name}
                   {m.id === meId ? (
