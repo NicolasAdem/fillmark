@@ -1,0 +1,959 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Excel export > matches the snapshot (values and person fills) 1`] = `
+{
+  "calendar": {
+    "A1": {
+      "v": "Dream Team · 2027",
+    },
+    "A14": {
+      "fill": "FF332288",
+      "v": "April",
+    },
+    "A15": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "A2": {
+      "fill": "FF332288",
+      "v": "Anna",
+    },
+    "A23": {
+      "fill": "FF332288",
+      "v": "July",
+    },
+    "A24": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "A26": {
+      "fill": "FF44AA99",
+      "holiday": true,
+      "v": "4 ★
+Ben",
+    },
+    "A3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "A32": {
+      "fill": "FF332288",
+      "v": "October",
+    },
+    "A33": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "A5": {
+      "fill": "FF332288",
+      "v": "January",
+    },
+    "A6": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "A8": {
+      "fill": "FFCC6677",
+      "v": "3
+Chloe, Anna",
+    },
+    "B1": {
+      "v": "Dream Team · 2027",
+    },
+    "B14": {
+      "fill": "FF332288",
+      "v": "April",
+    },
+    "B15": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "B2": {
+      "fill": "FF44AA99",
+      "v": "Ben",
+    },
+    "B23": {
+      "fill": "FF332288",
+      "v": "July",
+    },
+    "B24": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "B3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "B32": {
+      "fill": "FF332288",
+      "v": "October",
+    },
+    "B33": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "B5": {
+      "fill": "FF332288",
+      "v": "January",
+    },
+    "B6": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "C1": {
+      "v": "Dream Team · 2027",
+    },
+    "C14": {
+      "fill": "FF332288",
+      "v": "April",
+    },
+    "C15": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "C2": {
+      "fill": "FFCC6677",
+      "v": "Chloe",
+    },
+    "C23": {
+      "fill": "FF332288",
+      "v": "July",
+    },
+    "C24": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "C3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "C32": {
+      "fill": "FF332288",
+      "v": "October",
+    },
+    "C33": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "C5": {
+      "fill": "FF332288",
+      "v": "January",
+    },
+    "C6": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "D1": {
+      "v": "Dream Team · 2027",
+    },
+    "D14": {
+      "fill": "FF332288",
+      "v": "April",
+    },
+    "D15": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "D23": {
+      "fill": "FF332288",
+      "v": "July",
+    },
+    "D24": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "D3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "D32": {
+      "fill": "FF332288",
+      "v": "October",
+    },
+    "D33": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "D5": {
+      "fill": "FF332288",
+      "v": "January",
+    },
+    "D6": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "E1": {
+      "v": "Dream Team · 2027",
+    },
+    "E14": {
+      "fill": "FF332288",
+      "v": "April",
+    },
+    "E15": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "E23": {
+      "fill": "FF332288",
+      "v": "July",
+    },
+    "E24": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "E3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "E32": {
+      "fill": "FF332288",
+      "v": "October",
+    },
+    "E33": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "E5": {
+      "fill": "FF332288",
+      "v": "January",
+    },
+    "E6": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "F1": {
+      "v": "Dream Team · 2027",
+    },
+    "F14": {
+      "fill": "FF332288",
+      "v": "April",
+    },
+    "F15": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "F23": {
+      "fill": "FF332288",
+      "v": "July",
+    },
+    "F24": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "F3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "F32": {
+      "fill": "FF332288",
+      "v": "October",
+    },
+    "F33": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "F5": {
+      "fill": "FF332288",
+      "v": "January",
+    },
+    "F6": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "F7": {
+      "fill": "FF332288",
+      "holiday": true,
+      "v": "1 ★
+Anna",
+    },
+    "G1": {
+      "v": "Dream Team · 2027",
+    },
+    "G14": {
+      "fill": "FF332288",
+      "v": "April",
+    },
+    "G15": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "G23": {
+      "fill": "FF332288",
+      "v": "July",
+    },
+    "G24": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "G3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "G32": {
+      "fill": "FF332288",
+      "v": "October",
+    },
+    "G33": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "G5": {
+      "fill": "FF332288",
+      "v": "January",
+    },
+    "G6": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "G7": {
+      "fill": "FF44AA99",
+      "v": "2
+Ben",
+    },
+    "H1": {
+      "v": "Dream Team · 2027",
+    },
+    "H3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "I1": {
+      "v": "Dream Team · 2027",
+    },
+    "I14": {
+      "fill": "FF332288",
+      "v": "May",
+    },
+    "I15": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "I23": {
+      "fill": "FF332288",
+      "v": "August",
+    },
+    "I24": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "I3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "I32": {
+      "fill": "FF332288",
+      "v": "November",
+    },
+    "I33": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "I5": {
+      "fill": "FF332288",
+      "v": "February",
+    },
+    "I6": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "J1": {
+      "v": "Dream Team · 2027",
+    },
+    "J14": {
+      "fill": "FF332288",
+      "v": "May",
+    },
+    "J15": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "J23": {
+      "fill": "FF332288",
+      "v": "August",
+    },
+    "J24": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "J3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "J32": {
+      "fill": "FF332288",
+      "v": "November",
+    },
+    "J33": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "J5": {
+      "fill": "FF332288",
+      "v": "February",
+    },
+    "J6": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "K1": {
+      "v": "Dream Team · 2027",
+    },
+    "K14": {
+      "fill": "FF332288",
+      "v": "May",
+    },
+    "K15": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "K23": {
+      "fill": "FF332288",
+      "v": "August",
+    },
+    "K24": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "K3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "K32": {
+      "fill": "FF332288",
+      "v": "November",
+    },
+    "K33": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "K5": {
+      "fill": "FF332288",
+      "v": "February",
+    },
+    "K6": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "L1": {
+      "v": "Dream Team · 2027",
+    },
+    "L14": {
+      "fill": "FF332288",
+      "v": "May",
+    },
+    "L15": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "L23": {
+      "fill": "FF332288",
+      "v": "August",
+    },
+    "L24": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "L3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "L32": {
+      "fill": "FF332288",
+      "v": "November",
+    },
+    "L33": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "L5": {
+      "fill": "FF332288",
+      "v": "February",
+    },
+    "L6": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "M1": {
+      "v": "Dream Team · 2027",
+    },
+    "M14": {
+      "fill": "FF332288",
+      "v": "May",
+    },
+    "M15": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "M23": {
+      "fill": "FF332288",
+      "v": "August",
+    },
+    "M24": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "M3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "M32": {
+      "fill": "FF332288",
+      "v": "November",
+    },
+    "M33": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "M5": {
+      "fill": "FF332288",
+      "v": "February",
+    },
+    "M6": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "N1": {
+      "v": "Dream Team · 2027",
+    },
+    "N14": {
+      "fill": "FF332288",
+      "v": "May",
+    },
+    "N15": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "N23": {
+      "fill": "FF332288",
+      "v": "August",
+    },
+    "N24": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "N3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "N32": {
+      "fill": "FF332288",
+      "v": "November",
+    },
+    "N33": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "N5": {
+      "fill": "FF332288",
+      "v": "February",
+    },
+    "N6": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "O1": {
+      "v": "Dream Team · 2027",
+    },
+    "O14": {
+      "fill": "FF332288",
+      "v": "May",
+    },
+    "O15": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "O23": {
+      "fill": "FF332288",
+      "v": "August",
+    },
+    "O24": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "O3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "O32": {
+      "fill": "FF332288",
+      "v": "November",
+    },
+    "O33": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "O5": {
+      "fill": "FF332288",
+      "v": "February",
+    },
+    "O6": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "P1": {
+      "v": "Dream Team · 2027",
+    },
+    "P3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "Q1": {
+      "v": "Dream Team · 2027",
+    },
+    "Q14": {
+      "fill": "FF332288",
+      "v": "June",
+    },
+    "Q15": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "Q23": {
+      "fill": "FF332288",
+      "v": "September",
+    },
+    "Q24": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "Q3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "Q32": {
+      "fill": "FF332288",
+      "v": "December",
+    },
+    "Q33": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "Q5": {
+      "fill": "FF332288",
+      "v": "March",
+    },
+    "Q6": {
+      "fill": "FFFBFAF7",
+      "v": "Sun",
+    },
+    "R1": {
+      "v": "Dream Team · 2027",
+    },
+    "R14": {
+      "fill": "FF332288",
+      "v": "June",
+    },
+    "R15": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "R23": {
+      "fill": "FF332288",
+      "v": "September",
+    },
+    "R24": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "R3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "R32": {
+      "fill": "FF332288",
+      "v": "December",
+    },
+    "R33": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "R5": {
+      "fill": "FF332288",
+      "v": "March",
+    },
+    "R6": {
+      "fill": "FFFBFAF7",
+      "v": "Mon",
+    },
+    "S1": {
+      "v": "Dream Team · 2027",
+    },
+    "S14": {
+      "fill": "FF332288",
+      "v": "June",
+    },
+    "S15": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "S23": {
+      "fill": "FF332288",
+      "v": "September",
+    },
+    "S24": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "S3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "S32": {
+      "fill": "FF332288",
+      "v": "December",
+    },
+    "S33": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "S5": {
+      "fill": "FF332288",
+      "v": "March",
+    },
+    "S6": {
+      "fill": "FFFBFAF7",
+      "v": "Tue",
+    },
+    "T1": {
+      "v": "Dream Team · 2027",
+    },
+    "T14": {
+      "fill": "FF332288",
+      "v": "June",
+    },
+    "T15": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "T23": {
+      "fill": "FF332288",
+      "v": "September",
+    },
+    "T24": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "T3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "T32": {
+      "fill": "FF332288",
+      "v": "December",
+    },
+    "T33": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "T5": {
+      "fill": "FF332288",
+      "v": "March",
+    },
+    "T6": {
+      "fill": "FFFBFAF7",
+      "v": "Wed",
+    },
+    "U1": {
+      "v": "Dream Team · 2027",
+    },
+    "U14": {
+      "fill": "FF332288",
+      "v": "June",
+    },
+    "U15": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "U23": {
+      "fill": "FF332288",
+      "v": "September",
+    },
+    "U24": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "U3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "U32": {
+      "fill": "FF332288",
+      "v": "December",
+    },
+    "U33": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "U5": {
+      "fill": "FF332288",
+      "v": "March",
+    },
+    "U6": {
+      "fill": "FFFBFAF7",
+      "v": "Thu",
+    },
+    "V1": {
+      "v": "Dream Team · 2027",
+    },
+    "V14": {
+      "fill": "FF332288",
+      "v": "June",
+    },
+    "V15": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "V23": {
+      "fill": "FF332288",
+      "v": "September",
+    },
+    "V24": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "V3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "V32": {
+      "fill": "FF332288",
+      "v": "December",
+    },
+    "V33": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "V5": {
+      "fill": "FF332288",
+      "v": "March",
+    },
+    "V6": {
+      "fill": "FFFBFAF7",
+      "v": "Fri",
+    },
+    "W1": {
+      "v": "Dream Team · 2027",
+    },
+    "W14": {
+      "fill": "FF332288",
+      "v": "June",
+    },
+    "W15": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "W23": {
+      "fill": "FF332288",
+      "v": "September",
+    },
+    "W24": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "W3": {
+      "v": "Each day shows who is on call, filled in their colour. ★ and a bold outline mark public holidays.",
+    },
+    "W32": {
+      "fill": "FF332288",
+      "v": "December",
+    },
+    "W33": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+    "W37": {
+      "fill": "FFCC6677",
+      "holiday": true,
+      "v": "25 ★
+Chloe",
+    },
+    "W5": {
+      "fill": "FF332288",
+      "v": "March",
+    },
+    "W6": {
+      "fill": "FFFBFAF7",
+      "v": "Sat",
+    },
+  },
+  "list": {
+    "rowCount": 366,
+    "sample": [
+      [
+        "Date",
+        "Weekday",
+        "Holiday",
+        "People on",
+      ],
+      [
+        "Fri Jan 01 2027 00:00:00 GMT+0000 (Coordinated Universal Time)",
+        "Friday",
+        "New Year's Day",
+        "Anna",
+      ],
+      [
+        "Sat Jan 02 2027 00:00:00 GMT+0000 (Coordinated Universal Time)",
+        "Saturday",
+        "",
+        "Ben",
+      ],
+      [
+        "Sun Jan 03 2027 00:00:00 GMT+0000 (Coordinated Universal Time)",
+        "Sunday",
+        "",
+        "Chloe, Anna",
+      ],
+      [
+        "Sat Jul 03 2027 00:00:00 GMT+0000 (Coordinated Universal Time)",
+        "Saturday",
+        "",
+        "",
+      ],
+      [
+        "Fri Dec 24 2027 00:00:00 GMT+0000 (Coordinated Universal Time)",
+        "Friday",
+        "",
+        "",
+      ],
+    ],
+  },
+  "stats": [
+    [
+      "Person",
+      "Total days",
+      "Weekend days",
+      "Holidays",
+      "Hours",
+      "Longest streak",
+      "Preferences honored",
+      "Preferences painted",
+      "Honored share",
+    ],
+    [
+      "Anna",
+      "2",
+      "1",
+      "1",
+      "48",
+      "1",
+      "3",
+      "4",
+      "=0.75",
+    ],
+    [
+      "Ben",
+      "2",
+      "1",
+      "1",
+      "48",
+      "1",
+      "1",
+      "2",
+      "=0.5",
+    ],
+    [
+      "Chloe",
+      "2",
+      "1",
+      "1",
+      "48",
+      "1",
+      "0",
+      "0",
+      "[object Object]",
+    ],
+    [
+      "Team average",
+      "=2",
+      "=1",
+      "=1",
+      "=48",
+      "=1",
+      "=1.3333333333333333",
+      "=2",
+      "=0.6666666666666666",
+    ],
+    [
+      "Preferences count both “prefer to work” and “prefer not to work”. Hours assume 24-hour on-call days.",
+    ],
+  ],
+}
+`;
