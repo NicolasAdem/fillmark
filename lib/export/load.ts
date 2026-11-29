@@ -4,34 +4,28 @@
  */
 import "server-only";
 import { serverEnv } from "@/lib/env";
+import { ensureDemoSchedules } from "@/lib/data/demo";
 import { getStore } from "@/lib/data/store";
 import type { FeedBundle, MemberSummary } from "@/lib/data/types";
 import { DEMO_TEAM_ID } from "@/lib/fixtures/dream-team";
 import { isSupabaseConfigured } from "@/lib/env";
 import { hashToken } from "@/lib/tokens";
-import type { AvailabilityRow, HolidayRow, ScheduleRow, TeamRow } from "@/lib/types";
-import { demoSchedule } from "./demo-schedule";
+import type { TeamRow } from "@/lib/types";
 import { toExportInput } from "./input";
 import type { ExportInput } from "./types";
 
 export type LoadedExport =
-  | { ok: true; input: ExportInput; me: MemberSummary | null; sample: boolean }
+  | {
+      ok: true;
+      input: ExportInput;
+      me: MemberSummary | null;
+      /** The demo team. */ sample: boolean;
+    }
   | { ok: false; reason: "not_found" | "not_approved" };
-
-/** Demo team only: stand in a sample schedule when nobody approved one. */
-function withDemo(
-  team: TeamRow,
-  members: Array<{ id: string }>,
-  availability: AvailabilityRow[],
-  holidays: HolidayRow[],
-  schedule: ScheduleRow | null,
-): { schedule: ScheduleRow | null; sample: boolean } {
-  if (schedule || team.id !== DEMO_TEAM_ID) return { schedule, sample: false };
-  return { schedule: demoSchedule({ team, members, availability, holidays }), sample: true };
-}
 
 /** For the signed-in person: downloads and the print view. */
 export async function loadExport(teamId: string): Promise<LoadedExport> {
+  await ensureDemoSchedules(teamId);
   const store = getStore(teamId);
   const team = await store.getTeam(teamId);
   if (!team) return { ok: false, reason: "not_found" };
@@ -41,14 +35,18 @@ export async function loadExport(teamId: string): Promise<LoadedExport> {
     store.approvedSchedule(teamId),
     store.currentMember(teamId),
   ]);
-  const availability = teamId === DEMO_TEAM_ID ? await store.listAvailability(teamId) : [];
-  const { schedule, sample } = withDemo(team, members, availability, holidays, approved);
-  if (!schedule) return { ok: false, reason: "not_approved" };
+  if (!approved) return { ok: false, reason: "not_approved" };
   return {
     ok: true,
     me,
-    sample,
-    input: toExportInput({ team, members, holidays, schedule, origin: serverEnv.appUrl() }),
+    sample: teamId === DEMO_TEAM_ID,
+    input: toExportInput({
+      team,
+      members,
+      holidays,
+      schedule: approved,
+      origin: serverEnv.appUrl(),
+    }),
   };
 }
 
@@ -67,17 +65,14 @@ export type LoadedFeed =
  * `input: null`: an empty calendar that fills in once the team approves.
  */
 export async function loadFeed(token: string): Promise<LoadedFeed> {
+  await ensureDemoSchedules(DEMO_TEAM_ID); // demo links read the demo's approved v2
   const hash = hashToken(token);
   let bundle: FeedBundle | null = await getStore().resolveFeed(hash);
   // Demo-team links live in the in-memory store even when Supabase is configured.
   if (!bundle && isSupabaseConfigured()) bundle = await getStore(DEMO_TEAM_ID).resolveFeed(hash);
   if (!bundle) return { ok: false };
 
-  let { schedule } = bundle;
-  if (!schedule && bundle.team.id === DEMO_TEAM_ID) {
-    const availability = await getStore(DEMO_TEAM_ID).listAvailability(DEMO_TEAM_ID);
-    schedule = withDemo(bundle.team, bundle.members, availability, bundle.holidays, null).schedule;
-  }
+  const { schedule } = bundle;
   const team = { id: bundle.team.id, name: bundle.team.name, year: bundle.team.year };
   if (!schedule) return { ok: true, input: null, memberId: bundle.memberId, team };
   return {

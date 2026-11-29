@@ -15,6 +15,7 @@ export const ERROR_CODES = [
   "email_mismatch",
   "schedule_closed",
   "team_full",
+  "team_locked",
   "invalid_input",
   "too_soon",
   "code_wrong",

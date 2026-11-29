@@ -81,7 +81,9 @@ export interface Store {
   listAvailability(teamId: string): Promise<AvailabilityRow[]>;
   /** Paint (or clear, with "A") days for one member. Only the person themselves. */
   paint(memberId: string, dates: string[], state: AvailabilityRow["state"] | "A"): Promise<void>;
-  /** Write a painter diff for one member in one go. Only the person themselves. */
+  /** Write a painter diff for one member in one go. Only the person themselves, and only
+   * while the team is collecting (`team_locked` otherwise, v1.2). Same for `paint` and
+   * `setSubmitted`. */
   saveAvailability(memberId: string, diff: AvailabilityDiff): Promise<void>;
   /** "Homework done" (a timestamp) or undo it (null). Only the person themselves. */
   setSubmitted(memberId: string, at: string | null): Promise<void>;

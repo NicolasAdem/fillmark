@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { MyShifts } from "@/components/schedule/my-shifts";
 import { GenerateFlow } from "@/components/team/generate-flow";
 import { HomeworkTracker } from "@/components/team/homework-tracker";
-import { MyShiftsSlot } from "@/components/team/my-shifts-slot";
 import { PageHeader } from "@/components/ui/page-header";
+import { ensureDemoSchedules } from "@/lib/data/demo";
 import { isReviewable } from "@/lib/data/generate";
 import { summarizeActivity } from "@/lib/data/progress";
 import { getStore } from "@/lib/data/store";
@@ -19,6 +20,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage({ params }: { params: Promise<{ teamId: string }> }) {
   const { teamId } = await params;
+  await ensureDemoSchedules(teamId); // the demo team's v1 and v2 (no-op for real teams)
   const t = await getTranslations("home");
   const shell = await getTeamShell(teamId);
   if (!shell) notFound();
@@ -29,6 +31,8 @@ export default async function HomePage({ params }: { params: Promise<{ teamId: s
     store.latestSchedule(teamId, { reviewableOnly: true }),
     store.listActivity(teamId, 300),
   ]);
+
+  const nextVersion = (latest?.version ?? 0) + 1;
 
   if (reviewable) {
     return (
@@ -42,15 +46,11 @@ export default async function HomePage({ params }: { params: Promise<{ teamId: s
               members={shell.members}
               allDone={shell.members.every((m) => m.submitted_at)}
               compact
+              nextVersion={nextVersion}
             />
           }
         />
-        <MyShiftsSlot
-          team={shell.team}
-          members={shell.members}
-          me={shell.me}
-          schedule={reviewable}
-        />
+        <MyShifts team={shell.team} members={shell.members} me={shell.me} schedule={reviewable} />
       </>
     );
   }
@@ -71,6 +71,7 @@ export default async function HomePage({ params }: { params: Promise<{ teamId: s
             ? { version: latest.version }
             : null
         }
+        nextVersion={nextVersion}
       />
     </>
   );

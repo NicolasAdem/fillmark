@@ -618,9 +618,7 @@
         "approve": "{name} approved",
         "changes": "{name} asked for changes",
         "pending": "{name} hasn't answered yet"
-      },
-      "export": "Export",
-      "exportSoon": "Export is coming soon"
+      }
     },
     "receipt": {
       "title": "Fairness receipt",
@@ -676,7 +674,7 @@
     "counts": {
       "labels": {
         "total": "Shifts",
-        "weekendDays": "Weekends",
+        "weekendDays": "Weekend days",
         "holidays": "Holidays",
         "longestStreak": "Longest streak"
       },
@@ -831,15 +829,9 @@
       "changes": "You asked for changes. The team has been told."
     },
     "slots": {
-      "myShiftsTitle": "Your shifts",
-      "myShifts": "{count, plural, one {You work # day} other {You work # days}} in version {version}.",
-      "fairnessTitle": "Fairness receipt",
-      "fairness": "{count, plural, one {# rule} other {# rules}} checked. {ok} within the allowed range.",
-      "changedTitle": "What changed",
-      "changedFirst": "First version: nothing to compare yet.",
-      "changed": "This replaces version {previous}.",
       "exportTitle": "Export",
-      "exportBody": "Download or subscribe once everyone has approved."
+      "exportBody": "Download or subscribe once everyone has approved.",
+      "exportReady": "Add it to your calendar, download it for Excel, or print the year."
     },
     "status": {
       "title": "Where everyone stands",
@@ -928,6 +920,9 @@
       "title": "Approved",
       "body": "Version {version} is final. Add it to your calendar once and it stays up to date.",
       "exportTitle": "Take it with you"
+    },
+    "demoStory": {
+      "benComment": "My sister's wedding is on {date} and version 1 has me on call that weekend. I've marked the Saturday and Sunday unavailable. Could we run it again?"
     }
   },
   "solver": {
@@ -1002,7 +997,9 @@
       "more": "{count} more"
     },
     "rateLimited": "One schedule at a time: try again in {seconds, plural, one {# second} other {# seconds}}.",
-    "stub": "Placeholder schedule (round-robin). The real solver is on its way."
+    "stub": "Placeholder schedule (round-robin). The real solver is on its way.",
+    "forbidden": "You're not on this team, so you can't generate its schedule.",
+    "noTeam": "Say which team this is for (the x-fillmark-team header)."
   },
   "emails": {
     "footer": "Fillmark · fair schedules for teams of equals",
@@ -1089,6 +1086,7 @@
       "email_mismatch": "This invite is for a different email. Sign in with the address it was sent to.",
       "schedule_closed": "This schedule is closed for changes.",
       "team_full": "A team has at most 15 people.",
+      "team_locked": "Painting is closed while a schedule is in review. Ask for changes to reopen it.",
       "invalid_input": "Something in that doesn't look right. Check it and try again.",
       "too_soon": "Give it a moment before trying again.",
       "code_wrong": "That code didn't work. Check it, or ask for a new one.",
@@ -1121,7 +1119,7 @@
     },
     "generate": {
       "button": "Generate schedule",
-      "buttonAgain": "Generate a new version",
+      "buttonNext": "Generate v{version}",
       "confirmTitle": "{count, plural, one {{names} hasn't finished.} other {{names} haven't finished.}} Generate anyway?",
       "confirmBody": "Until they press “Homework done”, their days count as available. The schedule may change once they do.",
       "wait": "Wait for them",
@@ -1290,7 +1288,7 @@
       "version": "Version {version}",
       "legendNote": "★ public holiday.",
       "footer": "Fillmark · {origin}",
-      "sample": "Sample schedule from the demo team, for trying out printing."
+      "sample": "The Dream Team's approved demo schedule, for trying out printing."
     }
   },
   "marketing": {

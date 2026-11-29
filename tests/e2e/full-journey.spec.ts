@@ -90,5 +90,5 @@ test("three people paint, finish their homework, and the real solver drafts the 
   // 6. A reviewable draft is saved: the home page switches to "my shifts".
   await page.goto(teamUrl);
   await expect(page.getByText("Everything you're on, in one calm list.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /new version/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Generate v2" })).toBeVisible();
 });

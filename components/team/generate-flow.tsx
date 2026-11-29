@@ -68,13 +68,16 @@ export function GenerateFlow({
   allDone,
   className,
   compact = false,
+  nextVersion = 1,
 }: {
   teamId: string;
   members: MemberSummary[];
   allDone: boolean;
   className?: string;
-  /** A smaller "new version" button for when a schedule already exists. */
+  /** A smaller button, for next to a schedule that already exists. */
   compact?: boolean;
+  /** The version this press creates: "Generate v2" once a v1 exists. */
+  nextVersion?: number;
 }) {
   const t = useTranslations("team.generate");
   const te = useTranslations("team");
@@ -187,7 +190,8 @@ export function GenerateFlow({
         loading={phase.name === "checking"}
         onClick={open}
       >
-        <CalendarCheck aria-hidden /> {compact ? t("buttonAgain") : t("button")}
+        <CalendarCheck aria-hidden />{" "}
+        {nextVersion > 1 ? t("buttonNext", { version: nextVersion }) : t("button")}
       </Button>
 
       <Dialog

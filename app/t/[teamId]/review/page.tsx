@@ -44,10 +44,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ teamId:
   const { team, members, me } = shell;
   const store = getStore(teamId);
 
-  const [versions, reviews, schedule] = await Promise.all([
+  const [versions, reviews, schedule, availability] = await Promise.all([
     loadVersions(teamId),
     loadReviews(teamId),
     store.latestSchedule(teamId),
+    store.listAvailability(teamId),
   ]);
 
   // Nothing generated yet, or the newest attempt couldn't be solved: nothing to sign off.
@@ -70,7 +71,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ teamId:
   }
 
   const timeline = buildTimeline(versions, reviews, members);
-  const slotProps = { team, members, me, schedule };
+  // Versions are newest first: the one before this, for "what changed".
+  const previous = versions.find((v) => v.version < schedule.version) ?? null;
+  const slotProps = { team, members, me, schedule, previous, availability };
   const mine = reviews.find((r) => r.schedule_id === schedule.id && r.member_id === me?.id);
 
   /* ------------------------------ approved ------------------------------ */
@@ -156,21 +159,27 @@ export default async function ReviewPage({ params }: { params: Promise<{ teamId:
         subtitle={t("subtitleVersion", { version: schedule.version })}
       />
       <div className="grid gap-6">
-        <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-          <div className="grid gap-4">
-            <ReviewMyShifts {...slotProps} />
+        {/* Phones: receipt, what changed, decide, then your shifts. Desktop: the decision
+            sits in a sticky side column next to all three. */}
+        <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem] lg:gap-6">
+          <div className="grid min-w-0 gap-4 lg:col-start-1">
             <ReviewFairness {...slotProps} />
             <ReviewWhatChanged {...slotProps} />
           </div>
-          {me ? (
-            <DecisionPanel
-              teamId={teamId}
-              teamName={team.name}
-              mine={mine ? (mine.decision === "approve" ? "approve" : "changes") : "pending"}
-            />
-          ) : (
-            <Card className="p-5 text-sm text-muted-foreground">{t("errors.notAMember")}</Card>
-          )}
+          <div className="lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            {me ? (
+              <DecisionPanel
+                teamId={teamId}
+                teamName={team.name}
+                mine={mine ? (mine.decision === "approve" ? "approve" : "changes") : "pending"}
+              />
+            ) : (
+              <Card className="p-5 text-sm text-muted-foreground">{t("errors.notAMember")}</Card>
+            )}
+          </div>
+          <div className="min-w-0 lg:col-start-1">
+            <ReviewMyShifts {...slotProps} />
+          </div>
         </div>
         <StatusRow
           teamId={teamId}

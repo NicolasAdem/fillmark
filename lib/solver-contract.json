@@ -872,11 +872,18 @@
       "additionalProperties": false
     },
     "SolveErrorResponse": {
-      "description": "Error body of POST /api/solve (HTTP 400 invalid_request, 401 unauthorized, 413 too_large, 429 rate_limited with a Retry-After header, 500 solver_failed). The team id travels in the x-fillmark-team request header.",
+      "description": "Error body of POST /api/solve (HTTP 400 invalid_request, 401 unauthorized, 403 forbidden (signed in, but not on the team named in x-fillmark-team), 413 too_large, 429 rate_limited with a Retry-After header, 500 solver_failed). The team id travels in the x-fillmark-team request header.",
       "type": "object",
       "properties": {
         "error": {
-          "enum": ["invalid_request", "unauthorized", "too_large", "rate_limited", "solver_failed"]
+          "enum": [
+            "invalid_request",
+            "unauthorized",
+            "forbidden",
+            "too_large",
+            "rate_limited",
+            "solver_failed"
+          ]
         },
         "issues": {
           "type": "array",

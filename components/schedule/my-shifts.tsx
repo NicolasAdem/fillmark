@@ -3,8 +3,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import type { MyShiftsSlotProps } from "@/components/team/my-shifts-slot";
+import type { MemberSummary } from "@/lib/data/types";
 import { todayISO } from "@/lib/dates";
+import type { ScheduleRow, TeamRow } from "@/lib/types";
 import { CountsStrip } from "./counts-strip";
 import { nextShifts, personCounts, teamAverages } from "./derive";
 import { buildModel } from "./model";
@@ -12,7 +13,14 @@ import { MonthGrid } from "./month-grid";
 import { NextUp } from "./next-up";
 import { YearHeatmap } from "./year-heatmap";
 
-export type MyShiftsProps = MyShiftsSlotProps;
+export interface MyShiftsProps {
+  team: TeamRow;
+  members: MemberSummary[];
+  /** The signed-in person (null when signed out). */
+  me: MemberSummary | null;
+  /** The version to show (the team home passes the latest reviewable one). */
+  schedule: ScheduleRow;
+}
 
 /**
  * "When do I work?" on one screen: the next shift, how my year adds up against the team,

@@ -120,7 +120,7 @@ export async function saveScheduleAction(input: {
     const reviewable = isReviewable(status);
     if (reviewable) {
       await store.updateTeam(input.teamId, { status: "review" });
-      // Tell everyone the draft is ready (review agent's template), after the response.
+      // Tell everyone the draft is ready, after the response.
       const [team, members] = await Promise.all([
         store.getTeam(input.teamId),
         store.listMembers(input.teamId),

@@ -46,7 +46,12 @@ export async function loadPainterData(
   const { team } = shell;
 
   if (shell.demo) {
+    // The demo painter is a sandbox of the painting phase: everyone starts from the
+    // fixture's homework state and it never locks (unless ?locked=1), although the demo
+    // story itself has moved on to an approved v2. Paint stays in the tab.
     const rows = dreamTeamRows();
+    const fixtureDone = new Map(rows.members.map((m) => [m.id, !!m.submitted_at]));
+    const painted = await getStore(team.id).listAvailability(team.id);
     const me =
       shell.members.find((m) => m.name.toLowerCase() === demoOptions.as?.toLowerCase()) ??
       shell.members[0] ??
@@ -57,14 +62,11 @@ export async function loadPainterData(
       me,
       others: shell.members
         .filter((m) => m.id !== me?.id)
-        .map((m) => ({ id: m.id, name: m.name, submitted: !!m.submitted_at })),
-      marks:
-        demoOptions.blank || !me
-          ? {}
-          : toMarks(rows.availability.filter((r) => r.member_id === me.id)),
+        .map((m) => ({ id: m.id, name: m.name, submitted: fixtureDone.get(m.id) ?? false })),
+      marks: demoOptions.blank || !me ? {} : toMarks(painted.filter((r) => r.member_id === me.id)),
       holidays: getPublicHolidays(team.year, team.country, team.region),
       preferNotCap: normalizeParams("A3", a3?.params).maxPerMonth,
-      locked: !!demoOptions.locked || team.status !== "collecting",
+      locked: !!demoOptions.locked,
       demo: true,
     };
   }

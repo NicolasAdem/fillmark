@@ -3,12 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { ExportMenu } from "@/components/export/export-menu";
 import { ConflictPanel } from "@/components/schedule/conflict-panel";
-import { ExportSlot } from "@/components/schedule/export-slot";
 import { FairnessReceipt } from "@/components/schedule/fairness-receipt";
 import { ScheduleViews, type ScheduleViewName } from "@/components/schedule/schedule-views";
 import { StatusBanner } from "@/components/schedule/status-banner";
-import type { ReviewStatusEntry } from "@/components/schedule/types";
 import { VersionSwitcher } from "@/components/schedule/version-switcher";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -55,12 +54,10 @@ export default async function SchedulePage({
     );
   }
 
-  const { model, schedule, previous, previousModel, versions, isLatest, members } = bundle;
+  const { model, schedule, previous, previousModel, versions, isLatest, members, reviews } = bundle;
   const info = versions.find((v) => v.version === schedule.version)!;
   const snapshot = schedule.rules_snapshot;
   const view: ScheduleViewName = query.view === "list" ? "list" : "ribbon";
-  // Review decisions arrive with the review agent's data layer; until then everyone is "not yet".
-  const reviews: ReviewStatusEntry[] = [];
 
   return (
     <>
@@ -83,7 +80,9 @@ export default async function SchedulePage({
           isOlder={!isLatest}
           people={model.people}
           reviews={reviews}
-          exportSlot={<ExportSlot />}
+          exportSlot={
+            <ExportMenu teamId={teamId} approved={schedule.status === "approved"} size="sm" />
+          }
         />
         {!info.reviewable ? (
           <ConflictPanel
@@ -93,6 +92,7 @@ export default async function SchedulePage({
             members={members}
             conflicts={schedule.conflicts}
             brokenRules={snapshot.brokenRules ?? []}
+            nextVersion={(versions[0]?.version ?? schedule.version) + 1}
           />
         ) : null}
         <FairnessReceipt

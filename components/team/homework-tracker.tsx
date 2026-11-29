@@ -29,6 +29,8 @@ export interface HomeworkTrackerProps {
   nudgedAt: Record<string, string>;
   /** A schedule exists but couldn't satisfy every rule. */
   unreviewable?: { version: number } | null;
+  /** The version the generate button creates (latest version + 1). */
+  nextVersion?: number;
 }
 
 export function HomeworkTracker({
@@ -38,6 +40,7 @@ export function HomeworkTracker({
   lastActive,
   nudgedAt: serverNudges,
   unreviewable,
+  nextVersion = 1,
 }: HomeworkTrackerProps) {
   const t = useTranslations("home");
   const router = useRouter();
@@ -103,6 +106,7 @@ export function HomeworkTracker({
           members={members}
           allDone={total > 0 && done === total}
           className="w-full sm:w-auto"
+          nextVersion={nextVersion}
         />
       </Card>
 

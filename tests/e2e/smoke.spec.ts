@@ -17,7 +17,7 @@ test("every team tab renders inside the shell", async ({ page }) => {
     ["/rules", "Rules & holidays"],
     ["/schedule", "Schedule"],
     ["/stats", "Stats"],
-    ["/review", "Review"],
+    ["/review", "Approved"], // the demo's v2 is approved by all three
   ]) {
     await page.goto(`/t/demo${path}`);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();

@@ -1,7 +1,8 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 // Visual checks of every schedule view with the demo team (no database), on the desktop and
-// mobile projects. The Dream Team's two versions are solved once, in memory, on first visit.
+// mobile projects. The Dream Team's two versions are solved once, in memory, on first visit
+// (lib/data/demo.ts): v1 sent back by Ben, v2 approved by everyone.
 // Screenshots are attached to the report for a human to look at; assertions are structural
 // (layout order, no sideways page scroll, what is on screen) so they survive font changes.
 
@@ -49,8 +50,12 @@ test.describe("schedule page", () => {
     expect(banner!.y).toBeLessThan(rec!.y);
     expect(rec!.y).toBeLessThan(ribbon!.y);
 
-    await expect(page.getByTestId("status-banner")).toHaveAttribute("data-kind", "draft");
+    // The demo story: v1 was sent back by Ben, v2 is approved, so the export menu is live.
+    await expect(page.getByTestId("status-banner")).toHaveAttribute("data-kind", "approved");
     await expect(page.getByTestId("status-banner")).toContainText("Version 2");
+    await expect(
+      page.getByTestId("status-banner").getByRole("button", { name: /export/i }),
+    ).toBeEnabled();
     await noPageOverflow(page);
     await shot(page, testInfo, "schedule");
   });
@@ -205,7 +210,6 @@ test.describe("stats page", () => {
 
 test.describe("team home", () => {
   test("my shifts: next up, counts, year heatmap and month grid", async ({ page }, testInfo) => {
-    await page.goto(`${DEMO}/schedule`); // makes sure the demo schedule exists
     await page.goto(DEMO);
     await expect(page.getByTestId("next-up")).toContainText("Next up");
     await expect(page.getByTestId("next-up")).toContainText(/in \d+ days|today|tomorrow/);

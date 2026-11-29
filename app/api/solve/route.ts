@@ -6,15 +6,23 @@
  * (lib/solver/solve.ts), far below Hostinger's 120 s limit.
  *
  * Errors: 400 invalid_request (bad JSON or schema, with `issues`), 401 unauthorized,
- * 413 too_large, 429 rate_limited (one solve per team per 10 s, `Retry-After` header),
- * 500 solver_failed.
+ * 403 forbidden, 413 too_large, 429 rate_limited (one solve per team per 10 s,
+ * `Retry-After` header), 500 solver_failed.
+ *
+ * Who may solve (v1.2), by the team in the `x-fillmark-team` header:
+ *   - the demo team: anyone (it is the public sample);
+ *   - any other team: a signed-in member of it (401 signed out, 403 not on the team), in
+ *     Supabase and local mode alike;
+ *   - no header: with Supabase, refused (401 signed out, 403 signed in); in local mode
+ *     (dev, CI) open.
  */
 import { NextResponse, type NextRequest } from "next/server";
+import { getStore } from "@/lib/data/store";
 import { isSupabaseConfigured } from "@/lib/env";
+import { DEMO_TEAM_ID } from "@/lib/fixtures/dream-team";
 import { getTranslator } from "@/lib/i18n/translator";
 import { solve } from "@/lib/solver";
 import { acquire, release, teamKey } from "@/lib/solver/rate-limit";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SOLVE_TEAM_HEADER, type SolveErrorResponse, type SolveResponse } from "@/lib/types";
 import { validateSolveRequest, validateSolveResponse } from "@/lib/validate";
 
@@ -28,13 +36,27 @@ function error(status: number, body: SolveErrorResponse, headers?: Record<string
   return NextResponse.json(body, { status, headers: { "cache-control": "no-store", ...headers } });
 }
 
-export async function POST(request: NextRequest) {
-  // Only signed-in people may burn CPU. Demo mode (no Supabase configured) stays open.
-  if (isSupabaseConfigured()) {
-    const supabase = await createSupabaseServerClient();
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) return error(401, { error: "unauthorized" });
+/** Only members may burn CPU on their team's schedule; the demo team stays open. */
+async function denied(teamHeader: string | null): Promise<NextResponse | null> {
+  const teamId = teamHeader?.trim() || null;
+  if (teamId === DEMO_TEAM_ID) return null;
+  if (!teamId && !isSupabaseConfigured()) return null;
+  const store = getStore(teamId ?? undefined);
+  if (!(await store.getUser())) return error(401, { error: "unauthorized" });
+  const member =
+    teamId && /^[0-9a-f-]{36}$/i.test(teamId) ? await store.currentMember(teamId) : null;
+  if (!member) {
+    return error(403, {
+      error: "forbidden",
+      message: getTranslator("solver")(teamId ? "forbidden" : "noTeam"),
+    });
   }
+  return null;
+}
+
+export async function POST(request: NextRequest) {
+  const refused = await denied(request.headers.get(SOLVE_TEAM_HEADER));
+  if (refused) return refused;
 
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > MAX_BODY_BYTES) return error(413, { error: "too_large" });

@@ -29,7 +29,12 @@ export function serverWriter(teamId: string, memberId: UUID): MarksWriter {
   return {
     async write(diff) {
       const res = await saveAvailabilityAction({ teamId, memberId, diff });
-      if (!res.ok) throw new PersistError(res.error);
+      if (!res.ok) {
+        // Someone generated a schedule while you painted: reload into the locked view
+        // instead of retrying a write the server will keep refusing.
+        if (res.error === "team_locked") window.location.reload();
+        throw new PersistError(res.error);
+      }
     },
   };
 }

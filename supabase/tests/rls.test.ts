@@ -417,4 +417,51 @@ describe("migration + RLS", () => {
     );
     expect(live).toHaveLength(1);
   });
+
+  it("painting and homework lock once the team leaves collecting, and reopen after", async () => {
+    // The approval above left the team approved.
+    const paint = (state: string) =>
+      as(users.ben, () =>
+        q(
+          `insert into public.availability (member_id, date, state) values ($1, '2027-04-01', $2)
+           on conflict (member_id, date) do update set state = excluded.state`,
+          [benMember, state],
+        ),
+      );
+    const homework = (at: string | null) =>
+      as(users.ben, () =>
+        q("update public.members set submitted_at = $2 where id = $1", [benMember, at]),
+      );
+    await expect(paint("PN")).rejects.toThrow(/team_locked/);
+    await expect(
+      as(users.ben, () => q("delete from public.availability where member_id = $1", [benMember])),
+    ).rejects.toThrow(/team_locked/);
+    await expect(homework(new Date().toISOString())).rejects.toThrow(/team_locked/);
+    // Renaming still works: only the homework tick is locked on members.
+    await as(users.anna, () =>
+      q("update public.members set name = 'Benjamin' where id = $1", [benMember]),
+    );
+
+    // A change request sends the team back to collecting: both reopen.
+    await as(users.anna, () =>
+      q("update public.teams set status = 'collecting' where id = $1", [teamId]),
+    );
+    await paint("PN");
+    await homework(new Date().toISOString());
+    expect(
+      (
+        await one<{ submitted_at: string | null }>(
+          "select submitted_at from public.members where id = $1",
+          [benMember],
+        )
+      ).submitted_at,
+    ).not.toBeNull();
+
+    // The service role (seed script) is never locked.
+    await db.exec(`update public.teams set status = 'review' where id = '${teamId}'`);
+    await q(
+      "insert into public.availability (member_id, date, state) values ($1, '2027-04-02', 'U')",
+      [benMember],
+    );
+  });
 });

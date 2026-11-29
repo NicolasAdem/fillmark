@@ -18,6 +18,8 @@ export interface ConflictPanelProps {
   members: MemberSummary[];
   conflicts: Conflict[];
   brokenRules: BrokenRule[];
+  /** The version a regenerate creates. */
+  nextVersion?: number;
   className?: string;
 }
 
@@ -33,6 +35,7 @@ export function ConflictPanel({
   members,
   conflicts,
   brokenRules,
+  nextVersion,
   className,
 }: ConflictPanelProps) {
   const t = useTranslations("schedule.conflicts");
@@ -118,6 +121,7 @@ export function ConflictPanel({
               teamId={teamId}
               members={members}
               allDone={members.every((m) => m.submitted_at)}
+              nextVersion={nextVersion}
             />
           </div>
         ) : null}

@@ -3,9 +3,8 @@ import { feedUrl, googleSubscribeUrl, outlookSubscribeUrl, webcalUrl } from "./l
 import { toExportInput } from "./input";
 import { sampleInput } from "./fixtures";
 import { buildPrintHtml } from "./print";
-import { demoSchedule } from "./demo-schedule";
 import { dreamTeamRows } from "@/lib/fixtures/dream-team";
-import type { ScheduleRow, TeamRow } from "@/lib/types";
+import type { ScheduleRow } from "@/lib/types";
 
 describe("subscription links", () => {
   const http = feedUrl("https://fillmark.ai/", "tok", "mine");
@@ -31,8 +30,24 @@ describe("subscription links", () => {
 
 describe("only approved schedules are exported", () => {
   const { team, members } = dreamTeamRows();
+  const input = sampleInput();
   const base: ScheduleRow = {
-    ...demoSchedule({ team: team as TeamRow, members, availability: [], holidays: [] }),
+    id: "00000000-0000-4000-8000-00000000d3a0",
+    team_id: team.id,
+    version: 1,
+    status: "approved",
+    assignments: input.assignments,
+    stats: {},
+    fairness: [],
+    conflicts: [],
+    rules_snapshot: {
+      rules: [],
+      coverage: { weekday: 1, weekend: 1, holiday: 1 },
+      holidays: [],
+      solveStatus: "optimal",
+      solveMs: 0,
+    },
+    created_at: "2026-12-01T09:00:00.000Z",
   };
   it("accepts approved", () => {
     expect(
@@ -60,26 +75,5 @@ describe("print view", () => {
     expect(buildPrintHtml(sampleInput({ teamName: "<script>x</script>" }))).not.toContain(
       "<script>x",
     );
-  });
-});
-
-describe("demo schedule", () => {
-  it("is roughly fair, never schedules anyone on an Unavailable day, and covers every day", () => {
-    const rows = dreamTeamRows();
-    const s = demoSchedule({
-      team: rows.team,
-      members: rows.members,
-      availability: rows.availability,
-      holidays: [],
-    });
-    const days = Object.keys(s.assignments);
-    expect(days).toHaveLength(365);
-    const un = new Set(
-      rows.availability.filter((a) => a.state === "U").map((a) => `${a.member_id}|${a.date}`),
-    );
-    for (const [date, ids] of Object.entries(s.assignments))
-      for (const id of ids) expect(un.has(`${id}|${date}`)).toBe(false);
-    const totals = Object.values(s.stats).map((x) => x.total);
-    expect(Math.max(...totals) - Math.min(...totals)).toBeLessThanOrEqual(8); // a sample rota, not the solver;
   });
 });

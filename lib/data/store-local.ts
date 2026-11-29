@@ -46,6 +46,8 @@ interface LocalDb {
   activity: ActivityRow[];
   users: Map<string, string>;
   seq: number;
+  /** The demo story (lib/data/demo.ts), built once per process (and again after a reset). */
+  demoSeed?: Promise<void>;
 }
 
 const g = globalThis as unknown as { __fillmarkLocalDb?: LocalDb };
@@ -134,6 +136,12 @@ async function requireMember(d: LocalDb, teamId: string) {
   const actor = await me(d, teamId);
   if (!actor) throw new DbError("not_a_member");
   return actor;
+}
+
+/** Mirrors the collecting_lock migration: painting and homework close outside "collecting". */
+function requireCollecting(d: LocalDb, teamId: string) {
+  const team = d.teams.get(teamId);
+  if (team && team.status !== "collecting") throw new DbError("team_locked");
 }
 
 /** Same rule as RLS: you only write your own availability and homework. */
@@ -416,7 +424,8 @@ export function localStore(): Store {
 
     async paint(memberId, dates, state) {
       const d = db();
-      await requireSelf(d, memberId);
+      const m = await requireSelf(d, memberId);
+      requireCollecting(d, m.team_id);
       const set = new Set(dates);
       d.availability = d.availability.filter((a) => !(a.member_id === memberId && set.has(a.date)));
       if (state !== "A")
@@ -425,7 +434,8 @@ export function localStore(): Store {
 
     async saveAvailability(memberId, diff) {
       const d = db();
-      await requireSelf(d, memberId);
+      const m = await requireSelf(d, memberId);
+      requireCollecting(d, m.team_id);
       const touched = new Set([...diff.deletes, ...diff.upserts.map((u) => u.date)]);
       d.availability = d.availability.filter(
         (a) => !(a.member_id === memberId && touched.has(a.date)),
@@ -439,6 +449,7 @@ export function localStore(): Store {
       const d = db();
       const m = await requireSelf(d, memberId);
       if (m.submitted_at === at) return;
+      requireCollecting(d, m.team_id);
       d.members.set(memberId, { ...m, submitted_at: at });
       // Mirrors the members trigger in the init migration.
       await log(d, m.team_id, at ? "member.submitted" : "member.unsubmitted", {
@@ -624,6 +635,51 @@ export function localStore(): Store {
       await log(d, teamId, action, details);
     },
   };
+}
+
+/** Run the demo story's builder once for this in-memory database (lib/data/demo.ts). */
+export function onceForDemo(build: () => Promise<void>): Promise<void> {
+  const d = db();
+  d.demoSeed ??= build().catch((err: unknown) => {
+    delete d.demoSeed; // try again on the next visit
+    console.error("[demo] could not build the demo schedules", err);
+  });
+  return d.demoSeed;
+}
+
+/** What happened to the Dream Team before you arrived (lib/data/demo.ts). */
+export interface DemoHistory {
+  schedules: ScheduleRow[];
+  reviews: ReviewRow[];
+  /** Extra marks painted after a review (added to the fixture's). */
+  availability: AvailabilityRow[];
+  submittedAt: Record<string, string>;
+  teamStatus: TeamRow["status"];
+  activity: Array<Pick<ActivityRow, "member_id" | "action" | "details" | "created_at">>;
+}
+
+/**
+ * Demo team only: write a ready-made history with its own timestamps and authors. The
+ * store's normal writes act as the signed-in person "now", which can't tell this story.
+ */
+export function writeDemoHistory(h: DemoHistory) {
+  const d = db();
+  if (d.schedules.some((s) => s.team_id === DEMO_TEAM_ID)) return;
+  d.schedules.push(...h.schedules.map((s) => ({ ...s, team_id: DEMO_TEAM_ID })));
+  d.reviews.push(...h.reviews);
+  for (const a of h.availability) {
+    d.availability = d.availability.filter(
+      (x) => !(x.member_id === a.member_id && x.date === a.date),
+    );
+    d.availability.push(a);
+  }
+  for (const [id, at] of Object.entries(h.submittedAt)) {
+    const m = d.members.get(id);
+    if (m && m.team_id === DEMO_TEAM_ID) d.members.set(id, { ...m, submitted_at: at });
+  }
+  const team = d.teams.get(DEMO_TEAM_ID);
+  if (team) d.teams.set(DEMO_TEAM_ID, { ...team, status: h.teamStatus });
+  for (const a of h.activity) d.activity.push({ ...a, id: d.seq++, team_id: DEMO_TEAM_ID });
 }
 
 /** Test helper: forget everything (fresh demo team included). */
