@@ -25,9 +25,7 @@ export async function FairnessReceipt() {
       <div className="rounded-t-2xl border border-b-0 bg-card p-5 shadow-md sm:p-6">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
-              {t("title")}
-            </p>
+            <p className="text-xs tracking-wide text-muted-foreground uppercase">{t("title")}</p>
             <p className="text-sm text-muted-foreground">{t("sample")}</p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-state-pw-soft px-3 py-1 text-sm font-semibold text-state-pw-ink">
@@ -58,7 +56,7 @@ export async function FairnessReceipt() {
                 <span className="text-xs text-muted-foreground">{t(r.target)}</span>
               </span>
               {r.values.map((v, i) => (
-                <span key={i} className="tabular text-center font-mono text-sm">
+                <span key={i} className="tabular text-center text-sm">
                   {v}
                 </span>
               ))}
@@ -76,11 +74,11 @@ export async function FairnessReceipt() {
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
           <div>
             <dt className="text-xs text-muted-foreground">{t("prefs")}</dt>
-            <dd className="tabular font-mono text-lg font-semibold">{t("prefsValue")}</dd>
+            <dd className="tabular text-lg font-semibold">{t("prefsValue")}</dd>
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">{t("hard")}</dt>
-            <dd className="tabular font-mono text-lg font-semibold">{t("hardValue")}</dd>
+            <dd className="tabular text-lg font-semibold">{t("hardValue")}</dd>
           </div>
         </dl>
         <p className="mt-4 border-t border-dashed pt-3 text-center text-xs text-muted-foreground">

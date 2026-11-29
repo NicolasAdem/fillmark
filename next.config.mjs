@@ -14,6 +14,9 @@ const nextConfig = {
   serverExternalPackages: ["highs"],
   poweredByHeader: false,
   reactStrictMode: true,
+  // Inline the (small, ~15 KB gzipped) stylesheet into the HTML: no render-blocking CSS
+  // round trip before the landing page's first paint (mobile Lighthouse, LCP).
+  experimental: { inlineCss: true },
 };
 
 export default withNextIntl(nextConfig);

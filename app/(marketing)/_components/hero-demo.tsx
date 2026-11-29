@@ -262,7 +262,7 @@ export function HeroDemo() {
 
         <div className="rounded-xl border bg-background p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="font-mono text-[11px] tracking-wide text-muted-foreground uppercase">
+            <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               {t("receiptTitle")}
             </span>
             <span
@@ -281,7 +281,7 @@ export function HeroDemo() {
               >
                 <span>{r.label}</span>
                 <span className="flex items-center gap-2">
-                  <span className="font-mono text-muted-foreground">{r.val}</span>
+                  <span className="tabular text-muted-foreground">{r.val}</span>
                   <span
                     className={`${styles.tick} grid size-4 place-items-center rounded-full bg-state-pw text-white`}
                   >

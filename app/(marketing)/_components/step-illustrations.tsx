@@ -15,7 +15,7 @@ export async function RulesIllustration() {
           <span>{t("ruleOne")}</span>
           <span className="flex items-center gap-1.5 text-muted-foreground">
             <Minus className="size-3.5" />
-            <span className="tabular w-3 text-center font-mono text-foreground">1</span>
+            <span className="tabular w-3 text-center text-foreground">1</span>
             <Plus className="size-3.5" />
           </span>
         </div>

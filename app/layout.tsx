@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { sharedMessages } from "@/lib/i18n/client-messages";
 import { GeistMono, GeistSans } from "./fonts";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -41,7 +42,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = await getLocale();
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
   return (
     <html
       lang={locale}
@@ -49,7 +50,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
     >
       <body className="min-h-dvh font-sans">
-        <NextIntlClientProvider>
+        {/* Only the shared namespaces; app areas add the rest (components/ui/app-messages). */}
+        <NextIntlClientProvider messages={sharedMessages(messages)}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
       </body>
