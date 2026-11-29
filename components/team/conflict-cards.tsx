@@ -6,28 +6,50 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { parseISODate } from "@/lib/dates";
 import { canApply } from "@/lib/data/patch";
-import type { ConflictCard } from "@/lib/data/fixes";
+import type { ConflictCard, ConflictCardFix } from "@/lib/data/fixes";
+import { formatValues, renderFix, type SolverT } from "@/lib/solver/issues";
 
 /** Words for a conflict card: precheck cards carry a message key + values, solver ones text. */
-export function useConflictMessage() {
+export function useConflictMessage(country?: string | null) {
   const t = useTranslations("team.generate");
-  const ts = useTranslations("solver.conflicts");
+  const ts = useTranslations("solver");
   const format = useFormatter();
   return (card: ConflictCard): string => {
     if (card.text) return card.text;
     const values = { ...(card.values ?? {}) } as Record<string, string | number>;
-    if (typeof values.date === "string") {
-      values.date = format.dateTime(parseISODate(values.date), "short");
-    }
-    if (card.code === "notEnoughPeople" && card.dates.length > 1) {
+    if (card.group) {
       return t("groups.notEnoughPeople", {
-        count: card.dates.length,
+        count: card.group.count,
         available: Number(values.available ?? 0),
         required: Number(values.required ?? 0),
-        date: values.date ?? "",
+        date:
+          typeof values.date === "string"
+            ? format.dateTime(parseISODate(values.date), "short")
+            : "",
       });
     }
-    return card.code ? ts(card.code, values as never) : "";
+    if (!card.code) return "";
+    const st = ts as unknown as SolverT;
+    return st(`conflicts.${card.code}`, formatValues(values, st, country));
+  };
+}
+
+/** Label for one fix button. */
+export function useFixLabel(country?: string | null) {
+  const t = useTranslations("team.generate");
+  const ts = useTranslations("solver");
+  const format = useFormatter();
+  return (fix: ConflictCardFix): string => {
+    if (fix.label) return fix.label;
+    if (fix.issueFix) return renderFix(fix.issueFix, ts as unknown as SolverT, country).label;
+    return t("fixes.lowerCoverage", {
+      required: Number(fix.values?.required ?? 0),
+      kinds: format.list(
+        String(fix.values?.categories ?? "weekday")
+          .split(",")
+          .map((c) => t(`categories.${c as "weekday" | "weekend" | "holiday"}`)),
+      ),
+    });
   };
 }
 
@@ -37,16 +59,18 @@ export function ConflictCards({
   meId,
   applying,
   onApply,
+  country,
 }: {
   cards: ConflictCard[];
+  country?: string | null;
   meId: string | null;
   /** `${cardId}:${fixIndex}` currently being applied. */
   applying: string | null;
   onApply: (card: ConflictCard, fixIndex: number) => void;
 }) {
   const t = useTranslations("team.generate");
-  const format = useFormatter();
-  const message = useConflictMessage();
+  const message = useConflictMessage(country);
+  const fixLabel = useFixLabel(country);
 
   return (
     <ul className="flex flex-col gap-3" data-testid="conflict-cards">
@@ -61,18 +85,7 @@ export function ConflictCards({
               {card.fixes.map((fix, i) => {
                 const key = `${card.id}:${i}`;
                 const allowed = canApply(fix.patch, meId);
-                const label =
-                  fix.label ??
-                  (fix.kind === "dropHoliday"
-                    ? t("fixes.dropHoliday", { name: String(fix.values?.name ?? "") })
-                    : t("fixes.lowerCoverage", {
-                        required: Number(fix.values?.required ?? 0),
-                        kinds: format.list(
-                          String(fix.values?.categories ?? "weekday")
-                            .split(",")
-                            .map((c) => t(`categories.${c as "weekday" | "weekend" | "holiday"}`)),
-                        ),
-                      }));
+                const label = fixLabel(fix);
                 return (
                   <Button
                     key={key}

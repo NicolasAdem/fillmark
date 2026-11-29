@@ -12,7 +12,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { activityLines, type ActivityLine } from "@/lib/data/activity";
 import { cardsFromIssues } from "@/lib/data/fixes";
-import { safePrecheck, type PrecheckIssue } from "@/lib/data/precheck";
+import { safePrecheck } from "@/lib/data/precheck";
 import { useConflictMessage } from "@/components/team/conflict-cards";
 import type { MemberSummary } from "@/lib/data/types";
 import { RULE_TEMPLATE_LIST, type RuleCategory } from "@/lib/rules/registry";
@@ -42,12 +42,6 @@ const CATEGORY_ORDER: RuleCategory[] = [
 
 type SaveState = "idle" | "saving" | "saved";
 type Patch = { params?: Params; enabled?: boolean; hard?: boolean };
-
-/** Precheck codes surface under the card they're about. */
-const ISSUE_CARD: Record<PrecheckIssue["code"], RuleTemplateId> = {
-  notEnoughPeople: "C1",
-  nobodyAvailable: "F1",
-};
 
 export interface RulesEditorProps {
   team: TeamRow;
@@ -217,11 +211,11 @@ export function RulesEditor(props: RulesEditorProps) {
     return cardsFromIssues(safePrecheck(req), req);
   }, [team.year, coverage, members, availability, holidays, rules]);
 
-  const message = useConflictMessage();
+  const message = useConflictMessage(team.country);
   const issueTexts = React.useMemo(() => {
     const out = new Map<RuleTemplateId, string[]>();
     for (const card of conflictCards) {
-      const target = card.code ? ISSUE_CARD[card.code] : "C1";
+      const target = card.templateId ?? "C1";
       out.set(target, [...(out.get(target) ?? []), message(card)]);
     }
     return out;

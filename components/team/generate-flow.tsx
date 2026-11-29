@@ -36,7 +36,13 @@ type Phase =
   | { name: "idle" }
   | { name: "confirm" }
   | { name: "checking" }
-  | { name: "conflicts"; cards: ConflictCard[]; meId: string | null; unreviewable?: number }
+  | {
+      name: "conflicts";
+      cards: ConflictCard[];
+      meId: string | null;
+      country: string;
+      unreviewable?: number;
+    }
   | { name: "solving" };
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -97,6 +103,7 @@ export function GenerateFlow({
         name: "conflicts",
         cards: cardsFromIssues(blockers, req),
         meId: snapshot.meId,
+        country: snapshot.team.country,
       });
       return;
     }
@@ -126,6 +133,7 @@ export function GenerateFlow({
               fixes: [],
             })),
         meId: snapshot.meId,
+        country: snapshot.team.country,
         unreviewable: saved.data.version,
       });
       router.refresh();
@@ -203,6 +211,7 @@ export function GenerateFlow({
               </DialogHeader>
               <ConflictCards
                 cards={phase.cards}
+                country={phase.country}
                 meId={phase.meId}
                 applying={applying}
                 onApply={(card, i) => void apply(card, i)}

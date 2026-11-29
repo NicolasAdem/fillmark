@@ -42,6 +42,29 @@ export function planPatch(patch: ConflictPatch, ctx: PatchContext): PatchOp[] {
     case "rule": {
       const rule = ctx.rules.find((r) => r.id === patch.ruleId);
       if (!rule) return [];
+      if (rule.template_id === "C1" && patch.params) {
+        // C1's numbers live in teams.coverage_* (SPEC 5.2); its row keeps only `hard`.
+        const coverage: Extract<PatchOp, { op: "coverage" }>["update"] = {};
+        for (const c of ["weekday", "weekend", "holiday"] as const) {
+          const n = patch.params[c];
+          if (typeof n === "number") coverage[`coverage_${c}`] = n;
+        }
+        const ops: PatchOp[] = Object.keys(coverage).length
+          ? [{ op: "coverage", update: coverage }]
+          : [];
+        if (patch.enabled !== undefined || patch.hard !== undefined) {
+          ops.push({
+            op: "rule",
+            ruleId: rule.id,
+            templateId: rule.template_id,
+            update: {
+              ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+              ...(patch.hard !== undefined ? { hard: patch.hard } : {}),
+            },
+          });
+        }
+        return ops;
+      }
       const update: Extract<PatchOp, { op: "rule" }>["update"] = {};
       if (patch.enabled !== undefined) update.enabled = patch.enabled;
       if (patch.hard !== undefined) update.hard = patch.hard;

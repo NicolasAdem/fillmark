@@ -133,6 +133,10 @@ describe("conflict fixes", () => {
     expect(
       planPatch({ kind: "coverage", dates: ["2027-12-25", "2027-01-04"], required: 2 }, ctx),
     ).toEqual([{ op: "coverage", update: { coverage_holiday: 2, coverage_weekday: 2 } }]);
+    const c1 = ctx.rules.find((r) => r.template_id === "C1")!;
+    expect(planPatch({ kind: "rule", ruleId: c1.id, params: { weekday: 3 } }, ctx)).toEqual([
+      { op: "coverage", update: { coverage_weekday: 3 } },
+    ]);
     expect(planPatch({ kind: "holiday", date: "2027-12-25", enabled: false }, ctx)).toHaveLength(1);
     expect(planPatch({ kind: "rule", ruleId: "nope", enabled: false }, ctx)).toEqual([]);
   });
@@ -152,9 +156,14 @@ describe("conflict fixes", () => {
       "2026-11-29",
     );
     const cards = cardsFromIssues(safePrecheck(req), req);
-    const weekdays = cards.find((c) => c.dates.length > 100);
+    const weekdays = cards.find((c) => c.group && c.values?.available === 3);
+    expect(weekdays?.group?.count).toBeGreaterThan(20);
+    expect(weekdays?.templateId).toBe("C1");
     expect(weekdays?.fixes).toHaveLength(1);
-    expect(weekdays?.fixes[0]?.patch).toMatchObject({ kind: "coverage", required: 3 });
+    expect(weekdays?.fixes[0]?.patch).toMatchObject({ kind: "rule", params: { weekday: 3 } });
+    // Precheck's own cards keep their fixes and land under the rule they're about.
+    const capacity = cards.find((c) => c.code === "capacityWindow");
+    expect(capacity?.fixes.length).toBeGreaterThan(0);
   });
 });
 
