@@ -3,7 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import * as React from "react";
-import { Field, TextInput } from "@/components/team/fields";
+import { Field, TextInput } from "@/components/ui/fields";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";

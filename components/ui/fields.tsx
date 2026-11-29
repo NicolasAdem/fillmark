@@ -6,8 +6,9 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Form primitives for the team flows. There's no Input in components/ui yet: these are
- * proposed for promotion (see the team report).
+ * Form primitives: a labelled Field (render prop wires id / aria), TextInput, SelectInput,
+ * InlineSelect, NumberStepper (big +/- buttons) and InlineNumber (a number inside a
+ * sentence). Promoted from components/team in contract v1.1.
  */
 
 const control =
@@ -95,7 +96,7 @@ export function NumberStepper({
   label: string;
   unit: string;
 }) {
-  const t = useTranslations("team.fields");
+  const t = useTranslations("common");
   return (
     <div role="group" aria-label={label} className="flex items-center gap-3">
       <button

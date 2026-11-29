@@ -51,7 +51,7 @@
   --state-pn: oklch(0.76 0.14 72); /* Prefer not: amber + hatching */
   --state-pn-soft: oklch(0.95 0.055 80);
   --state-pn-ink: oklch(0.43 0.09 60);
-  --state-u: oklch(0.6 0.11 22); /* Unavailable: muted red solid + x */
+  --state-u: oklch(0.55 0.12 22); /* Unavailable: muted red solid + x (white x/text 5.1:1) */
   --state-u-soft: oklch(0.92 0.04 22);
   --state-u-ink: oklch(0.99 0.005 22);
 
@@ -105,7 +105,7 @@
   --state-pn: oklch(0.78 0.13 75);
   --state-pn-soft: oklch(0.33 0.05 70);
   --state-pn-ink: oklch(0.9 0.08 80);
-  --state-u: oklch(0.6 0.12 22);
+  --state-u: oklch(0.55 0.12 22);
   --state-u-soft: oklch(0.32 0.06 22);
   --state-u-ink: oklch(0.98 0.01 22);
 

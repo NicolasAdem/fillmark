@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import * as React from "react";
-import { InlineNumber } from "@/components/team/fields";
+import { InlineNumber } from "@/components/ui/fields";
 import { Toggle } from "@/components/ui/toggle";
 import { RULE_TEMPLATES, type ParamSpec } from "@/lib/rules/registry";
 import type { FixedDay, ISOWeekday, MemberPair, RuleTemplateId } from "@/lib/types";

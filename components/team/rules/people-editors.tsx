@@ -3,7 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
-import { InlineSelect } from "@/components/team/fields";
+import { InlineSelect } from "@/components/ui/fields";
 import { Button } from "@/components/ui/button";
 import { weekdayLabels } from "@/lib/i18n/format";
 import type { FixedDay, ISOWeekday, MemberPair } from "@/lib/types";

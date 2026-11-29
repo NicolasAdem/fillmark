@@ -22,7 +22,9 @@
     "days": "{count, plural, one {# day} other {# days}}",
     "you": "you",
     "andMore": "+{count}",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "decrease": "Fewer: {label}",
+    "increase": "More: {label}"
   },
   "brand": {
     "wordmark": "Fillmark",

@@ -16,7 +16,7 @@ import { PERSON_COLORS } from "@/lib/types";
 import { isEmail, parseInvitees, type Invitee } from "@/lib/data/invitees";
 import { countryFromLocale } from "@/lib/data/locale";
 import { LIMITS } from "@/lib/types";
-import { Field, NumberStepper, SelectInput, TextInput } from "./fields";
+import { Field, NumberStepper, SelectInput, TextInput } from "@/components/ui/fields";
 import { SignInPanel } from "./sign-in-panel";
 
 const STORAGE_KEY = "fillmark:new-team:v1";

@@ -7,15 +7,42 @@ import { Toaster as Sonner, toast } from "sonner";
 
 export { toast };
 
-/** Mount once (app/providers.tsx). Bottom-centre on phones, bottom-right on desktop. */
-export function Toaster() {
+/**
+ * Where a toaster sits. Both are bottom-centre; they differ in how far they clear the UI
+ * below them.
+ * - "default": above the tab bar (phones) / page bottom (desktop).
+ * - "aboveDock": above a floating toolbar (desktop) and a dock sitting on the tab bar
+ *   (phones), e.g. the year painter.
+ */
+export type ToastPosition = "default" | "aboveDock";
+
+const OFFSETS: Record<ToastPosition, { desktop: number; mobile: number }> = {
+  default: { desktop: 88, mobile: 88 },
+  aboveDock: { desktop: 96, mobile: 152 },
+};
+
+export interface ToasterProps {
+  /**
+   * A separate lane: toasts reach it with `toast(msg, { toasterId: id })`. Omit for the
+   * app's main toaster (mounted once in app/providers.tsx).
+   */
+  id?: string;
+  position?: ToastPosition;
+  visibleToasts?: number;
+}
+
+/** The app toaster. Mount once (app/providers.tsx); pages may add a lane with `id`. */
+export function Toaster({ id, position = "default", visibleToasts }: ToasterProps = {}) {
   const { resolvedTheme } = useTheme();
+  const offset = OFFSETS[position];
   return (
     <Sonner
+      {...(id ? { id } : {})}
+      {...(visibleToasts ? { visibleToasts } : {})}
       theme={resolvedTheme === "dark" ? "dark" : "light"}
       position="bottom-center"
-      offset={{ bottom: 88 }}
-      mobileOffset={{ bottom: 88 }}
+      offset={{ bottom: offset.desktop }}
+      mobileOffset={{ bottom: offset.mobile }}
       toastOptions={{
         classNames: {
           toast:

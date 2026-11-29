@@ -27,7 +27,7 @@ import { teamInitials } from "@/lib/brand";
 import { isEmail } from "@/lib/data/invitees";
 import type { MemberSummary } from "@/lib/data/types";
 import { LIMITS } from "@/lib/types";
-import { Field, TextInput } from "./fields";
+import { Field, TextInput } from "@/components/ui/fields";
 
 export function SettingsPanel({
   teamId,

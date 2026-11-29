@@ -7,7 +7,7 @@ import * as React from "react";
 import { sendCodeAction } from "@/app/auth/actions";
 import { Button } from "@/components/ui/button";
 import { isEmail } from "@/lib/data/invitees";
-import { Field, TextInput } from "./fields";
+import { Field, TextInput } from "@/components/ui/fields";
 import { SignInPanel } from "./sign-in-panel";
 
 /** Email -> 6-digit code. For anyone who already has a team and just needs back in. */
