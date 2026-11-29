@@ -1,4 +1,10 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import {
+  expect,
+  type APIRequestContext,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 
 // Local mode (no Supabase): data lives in the server's memory, sign-in is simulated and
 // every code is 123456. Invite links come from the dev outbox (/auth/dev-outbox).
@@ -41,4 +47,67 @@ export async function createTeam(
 
   await expect(page).toHaveURL(/\/t\/[0-9a-f-]{36}$/);
   return new URL(page.url()).pathname;
+}
+
+export interface OutboxEntry {
+  kind: string;
+  subject: string;
+  text: string;
+  url: string;
+}
+
+/** Everything the dev outbox (/auth/dev-outbox) holds for one address. */
+export async function outbox(request: APIRequestContext, to: string): Promise<OutboxEntry[]> {
+  const res = await request.get(`/auth/dev-outbox?to=${encodeURIComponent(to)}`);
+  expect(res.ok()).toBe(true);
+  return (await res.json()) as OutboxEntry[];
+}
+
+export const dayCell = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
+
+/** Skip the painter's first-visit tour in every page of this context. */
+export async function skipTour(context: BrowserContext) {
+  await context.addInitScript(() => localStorage.setItem("fillmark.painter.coach.v1", "done"));
+}
+
+/** Paint days Unavailable (the default brush) and wait until the server has them. */
+export async function paintUnavailable(page: Page, dates: string[], isMobile: boolean) {
+  await expect(dayCell(page, dates[0]!)).toBeVisible();
+  for (const date of dates) {
+    if (isMobile) await dayCell(page, date).tap();
+    else await dayCell(page, date).click();
+    await expect(dayCell(page, date)).toHaveAttribute("data-state", "U");
+  }
+  await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "saved", {
+    timeout: 15_000,
+  });
+}
+
+/** Paint a few days, check they survived a reload (saved through lib/data), "Homework done". */
+export async function paintAndSubmit(page: Page, dates: string[], isMobile: boolean) {
+  await paintUnavailable(page, dates, isMobile);
+  await expect(page.getByTestId("painter-summary")).toContainText(`${dates.length} unavailable`);
+  await page.reload();
+  for (const date of dates) await expect(dayCell(page, date)).toHaveAttribute("data-state", "U");
+  await page.getByTestId("homework-done").click();
+  await expect(page.getByTestId("homework-line")).toBeVisible();
+}
+
+/** Open an invite in a fresh browser, "Continue as <name>", type the code: lands in the painter. */
+export async function joinFromInvite(
+  browser: Browser,
+  request: APIRequestContext,
+  who: { name: string; email: string; teamUrl: string; reducedMotion?: boolean },
+): Promise<Page> {
+  const context = await browser.newContext(
+    who.reducedMotion ? { reducedMotion: "reduce" } : undefined,
+  );
+  await skipTour(context);
+  const page = await context.newPage();
+  await page.goto(await inviteLink(request, who.email));
+  await page.getByRole("button", { name: new RegExp(`Continue as ${who.name}`) }).click();
+  await page.getByRole("textbox", { name: "Digit 1" }).click();
+  await page.keyboard.type(CODE);
+  await expect(page).toHaveURL(new RegExp(`${who.teamUrl}/availability$`));
+  return page;
 }

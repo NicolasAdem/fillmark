@@ -1,35 +1,9 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { CODE, createTeam, inviteLink } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { CODE, createTeam, inviteLink, paintAndSubmit, skipTour } from "./helpers";
 
 // The whole team journey against the production build in local mode: create a team, three
 // people paint their year and press "Homework done", then the REAL solver (HiGHS in a worker
 // thread) builds the schedule with the DEFAULT rules and a reviewable draft is saved.
-
-const cell = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
-
-/** Skip the painter's first-visit tour in every page of this context. */
-async function skipTour(context: BrowserContext) {
-  await context.addInitScript(() => localStorage.setItem("fillmark.painter.coach.v1", "done"));
-}
-
-/** Paint a few January days Unavailable (the default brush) and press "Homework done". */
-async function paintAndSubmit(page: Page, dates: string[], isMobile: boolean) {
-  await expect(cell(page, dates[0]!)).toBeVisible();
-  for (const date of dates) {
-    if (isMobile) await cell(page, date).tap();
-    else await cell(page, date).click();
-    await expect(cell(page, date)).toHaveAttribute("data-state", "U");
-  }
-  await expect(page.getByTestId("painter-summary")).toContainText(`${dates.length} unavailable`);
-  await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "saved", {
-    timeout: 15_000,
-  });
-  // Saved through lib/data, not just kept in the tab.
-  await page.reload();
-  for (const date of dates) await expect(cell(page, date)).toHaveAttribute("data-state", "U");
-  await page.getByTestId("homework-done").click();
-  await expect(page.getByTestId("homework-line")).toBeVisible();
-}
 
 test("three people paint, finish their homework, and the real solver drafts the year", async ({
   browser,

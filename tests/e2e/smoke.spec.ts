@@ -65,3 +65,24 @@ test("health check loads HiGHS and a solver thread inside the production server"
   expect(res.ok()).toBe(true);
   expect(await res.json()).toMatchObject({ ok: true, highs: "ok", thread: "ok" });
 });
+
+test("the demo tells one story: v1 sent back by Ben, v2 approved, exports live", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/t/demo/review");
+  const timeline = page.getByTestId("version-timeline");
+  await expect(timeline).toContainText("Version 2");
+  await expect(timeline).toContainText("Rejected by Ben");
+  await expect(timeline).toContainText("sister's wedding");
+
+  await page.goto("/t/demo/schedule?v=1");
+  await expect(page.getByTestId("status-banner")).toHaveAttribute("data-kind", "rejected");
+
+  const xlsx = await request.get("/api/feed/download/demo?format=xlsx");
+  expect(xlsx.status()).toBe(200);
+  expect(xlsx.headers()["content-disposition"]).toMatch(/\.xlsx"/);
+  const print = await request.get("/api/feed/print/demo");
+  expect(print.status()).toBe(200);
+  expect((await print.text()).match(/<section class="month">/g)).toHaveLength(12);
+});
