@@ -91,11 +91,12 @@ export function AccountPanel({ email }: { email: string }) {
         >
           <LogOut aria-hidden /> {t("signOut")}
         </Button>
-        <Button asChild variant="ghost">
-          <Link href="/help">
-            <LifeBuoy aria-hidden /> {t("help")}
-          </Link>
-        </Button>
+        <Link
+          href="/help"
+          className="inline-flex min-w-0 flex-1 items-start gap-2 rounded-lg text-sm text-pretty text-muted-foreground hover:text-foreground"
+        >
+          <LifeBuoy className="mt-0.5 size-4 shrink-0" aria-hidden /> {t("help")}
+        </Link>
       </div>
       <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
         <div className="flex flex-1 flex-col gap-1">

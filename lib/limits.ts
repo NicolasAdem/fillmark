@@ -67,6 +67,9 @@ export async function takeLimit(
   key: string,
   opts: { memoryInLocalMode?: boolean } = {},
 ): Promise<number> {
+  // No client address (a host that doesn't forward it): don't lump every visitor into one
+  // shared bucket. Per-email and per-team limits still apply.
+  if (key === UNKNOWN_IP) return 0;
   const mode = backendMode();
   if (mode !== "supabase") return opts.memoryInLocalMode ? memory.take(limit, key) : 0;
   try {
@@ -85,12 +88,14 @@ export async function takeLimit(
   }
 }
 
+export const UNKNOWN_IP = "unknown";
+
 /** The caller's IP address as the host's proxy reports it ("unknown" if it doesn't). */
 export function clientIp(headers: Headers): string {
   return (
     headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     headers.get("x-real-ip")?.trim() ||
     headers.get("cf-connecting-ip")?.trim() ||
-    "unknown"
+    UNKNOWN_IP
   );
 }

@@ -1780,7 +1780,8 @@
     "deleteConfirm": "Delete my account",
     "deleteMismatch": "That's not your email address. Type it exactly.",
     "deleted": "Your account is deleted. Thanks for using Fillmark.",
-    "help": "Questions? Read the help page or write to hello@fillmark.ai."
+    "help": "Questions? Read the help page or write to hello@fillmark.ai.",
+    "home": "Back to Fillmark"
   },
   "maintenance": {
     "title": "We're doing maintenance",

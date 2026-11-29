@@ -29,6 +29,7 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
       SUPABASE_SERVICE_ROLE_KEY: "",
       RESEND_API_KEY: "",
+      CRON_SECRET: "e2e-cron-secret",
     },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

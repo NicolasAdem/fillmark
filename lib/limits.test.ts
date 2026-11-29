@@ -27,6 +27,12 @@ describe("takeLimit", () => {
     expect(results[5]).toBeGreaterThan(0);
   });
 
+  it("never lumps unknown addresses into one bucket", async () => {
+    for (let i = 0; i < 8; i++) {
+      expect(await takeLimit(LIMIT.waitlistIp, "unknown", { memoryInLocalMode: true })).toBe(0);
+    }
+  });
+
   it("has the launch limits", () => {
     expect(LIMIT.loginEmail).toMatchObject({ max: 5, windowSeconds: 3600 });
     expect(LIMIT.teamIp).toMatchObject({ max: 10, windowSeconds: 86_400 });

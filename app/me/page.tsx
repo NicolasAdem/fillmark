@@ -33,7 +33,7 @@ export default async function AccountPage() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-8 px-4 py-8 sm:px-6">
       <header className="flex items-center justify-between">
-        <Link href="/" aria-label={t("title")}>
+        <Link href="/" aria-label={t("home")}>
           <Logo />
         </Link>
         <ThemeToggle />
@@ -53,8 +53,9 @@ export default async function AccountPage() {
               return (
                 <li key={team.id} className="flex items-center gap-3 px-5 py-3.5">
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-[15px] font-medium">
-                      {team.name} <span className="tabular text-muted-foreground">{team.year}</span>
+                    <span className="flex min-w-0 items-baseline gap-1.5 text-[15px] font-medium">
+                      <span className="truncate">{team.name}</span>
+                      <span className="tabular shrink-0 text-muted-foreground">{team.year}</span>
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {until ? t("status.deleted", { date: until }) : t(`status.${team.status}`)}
