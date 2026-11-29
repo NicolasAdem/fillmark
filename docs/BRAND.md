@@ -41,6 +41,9 @@ colour-blind people. Use `StateSwatch`, `StateIcon` and `STATE_CLASSES` from
 | Prefer not to work | `PN`                 | amber + **diagonal hatching** | `bg-hatch` utility, `state-pn-*`            |
 | Unavailable        | `U`                  | muted red, solid + **x**      | `state-u`, `state-u-ink`                    |
 
+`state-u` is `oklch(0.55 0.12 22)` in both themes so the white x and any white text on it
+reach 5.1:1 (WCAG AA); `lib/brand.test.ts` checks it against `app/globals.css`.
+
 ## People
 
 Eight colour-blind-safe colours (Paul Tol's "muted" scheme). Stored in `members.color`.
@@ -105,7 +108,9 @@ on titles, `text-pretty` on paragraphs, `.tabular` for numbers that line up.
 | `Avatar`, `AvatarStack`                                          | Initials chip in person colour; `done` shows the homework tick                                                                                                |
 | `Chip`                                                           | Variants `neutral`, `outline`, `primary`, `success`, `warning`, `danger`; optional `icon`                                                                     |
 | `StateSwatch`, `StateIcon`, `STATE_CLASSES`                      | The four availability states                                                                                                                                  |
-| `Toaster`, `toast`, `useUndoToast()`                             | Sonner; undo pattern for optimistic edits                                                                                                                     |
+| `Toaster`, `toast`, `useUndoToast()`                             | Sonner; undo pattern for optimistic edits. `Toaster` `id` (own lane) and `position` (`default`, `aboveDock`: clears a floating toolbar / phone dock)          |
+| `Field`, `TextInput`, `SelectInput`, `InlineSelect`              | `components/ui/fields.tsx`; `Field` is a render prop that wires `id`, hint and error                                                                          |
+| `NumberStepper`, `InlineNumber`                                  | Big +/- stepper (wizard); a number inside a sentence (rule cards)                                                                                             |
 | `Dialog` (+ parts)                                               | Radix; desktop modal                                                                                                                                          |
 | `BottomSheet` (+ parts)                                          | Vaul; phone pickers and quick actions                                                                                                                         |
 | `Stepper`                                                        | Wizard progress; completed steps are clickable                                                                                                                |

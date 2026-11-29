@@ -44,6 +44,8 @@ pnpm db:seed
 | `EMAIL_FROM`                    | server only                   | no                | sender, default `Fillmark <hello@fillmark.ai>`     |
 | `APP_URL`                       | server only                   | in production     | absolute origin for links in emails and feeds      |
 | `CRON_SECRET`                   | server only                   | for reminders     | bearer secret Supabase cron sends to `/api/cron/*` |
+| `SOLVER_URL`                    | server only                   | no                | remote solver (same JSON contract); HiGHS fallback |
+| `SOLVER_THREAD`                 | server only                   | no                | `off` = solve on the main thread (workaround only) |
 
 ## Scripts
 
@@ -55,7 +57,7 @@ pnpm db:seed
 | `pnpm format` / `pnpm format:check` | Prettier                                                  |
 | `pnpm typecheck`                    | Route types + `tsc --noEmit`                              |
 | `pnpm test`                         | Vitest: unit tests + RLS tests (migration runs in PGlite) |
-| `pnpm e2e`                          | Playwright smoke tests against `pnpm build` output        |
+| `pnpm e2e`                          | Playwright (smoke + journeys) against `pnpm build` output |
 | `pnpm check`                        | lint + format + typecheck + test                          |
 | `pnpm db:seed`                      | Seed the Dream Team into Supabase (`--fresh` to recreate) |
 | `pnpm email:dev`                    | Preview React Email templates on :3001                    |
@@ -70,9 +72,10 @@ app/(marketing)/        landing            app/api/solve/     solver endpoint (N
 app/new/                create-team wizard app/api/feed/      .ics subscription feed
 app/join/[token]/       invite             app/api/health/    deploy check
 app/t/[teamId]/…        team app           app/auth/confirm/  magic-link landing
-components/ui/          design system      lib/solver/        solver (stub: round-robin)
+components/ui/          design system      lib/solver/        HiGHS MILP + explanations
 lib/types.ts            shared types       lib/solver-contract.json  JSON Schema
 lib/rules/registry.ts   rule templates     lib/validate.ts    contract validator
+lib/data/               team data layer    lib/precheck.ts    instant feasibility checks
 messages/en.json        every UI string    supabase/          migrations, RLS tests, config
 ```
 

@@ -1,5 +1,7 @@
 # Fillmark — product spec, contract and conventions
 
+Contract version: **1.1** (2026-11-29). What changed since 1.0: see §11.
+
 This is the source of truth for everyone building Fillmark (fillmark.ai). Read it end to end
 before your first commit. Sections 1–4 restate the founding brief verbatim; section 5 records
 how the foundation implemented the contract; sections 6–10 are the working conventions.
@@ -53,8 +55,12 @@ What that means in code:
 - `next.config.mjs` sets `images.unoptimized: true` (sharp is a native binary). Use plain
   `<img>` or `next/image` with `unoptimized`.
 - No `setInterval` workers, queues or long-lived sockets on our server. Supabase Realtime is
-  fine (the browser talks to Supabase directly).
-- Solver budget: `LIMITS.solveTimeLimitMs` (60 s). Pass HiGHS `time_limit` accordingly.
+  fine (the browser talks to Supabase directly). A `worker_thread` created for one request
+  and ended with it is fine (the solver does this, §5.6); a pool or a thread that outlives
+  its request is not.
+- Solver budget: `LIMITS.solveTimeLimitMs` (15 s). Pass HiGHS `time_limit` accordingly.
+- Optional `SOLVER_URL`: a remote solver speaking the same JSON contract; HiGHS is the
+  fallback (README, docs/DEPLOY.md).
 - Cron: Supabase `pg_cron` + `pg_net` POSTs to an app route guarded by `CRON_SECRET`
   (see docs/DEPLOY.md).
 - `NEXT_PUBLIC_*` env vars are inlined at build time: set them in hPanel before deploying.
@@ -95,6 +101,8 @@ docs/SPEC.md, docs/BRAND.md     spec and design system
 - availability: member_id, date, state (U, PW, PN); Available is the default and is not
   stored
 - holidays: team_id, date, name, enabled
+- coverage_overrides (v1.1): team_id, date, required — people needed on one date,
+  overriding teams.coverage\_\* for that day
 - rule_instances: id, team_id, template_id, params (jsonb), enabled, hard
 - schedules: id, team_id, version, status (draft, rejected, approved), assignments (jsonb
   date -> member ids), stats, fairness, conflicts, rules_snapshot, created_at
@@ -128,6 +136,11 @@ Response
   changedCells: number, solveMs: number }
 ```
 
+Errors (v1.1): `{ error: "invalid_request" | "unauthorized" | "too_large" | "rate_limited" |
+"solver_failed", issues?, message?, retryAfterMs? }` with HTTP 400 / 401 / 413 / 429 / 500.
+The browser sends the team id in the `x-fillmark-team` header (`SOLVE_TEAM_HEADER`); the
+route allows one solve per team per 10 s and answers 429 with `Retry-After`.
+
 ### Version 1 rule templates
 
 - C1 People needed per day: weekday 1, weekend 1, holiday 1. Hard.
@@ -135,8 +148,8 @@ Response
 - F2 Equal weekends: within 1, Sat+Sun. Hard band + soft.
 - F3 Equal public holidays: within 1. Hard band + soft.
 - S1 Max days in a row: 1. Hard.
-- S2 Rest days after a shift: 1. Soft ("ideally").
-- S5 No back-to-back weekends: on. Soft.
+- S2 Rest days after a shift: 1. Ideally (soft) by default; may be set Strict (hard). (v1.1)
+- S5 No back-to-back weekends: on. Ideally (soft) by default; may be set Strict (hard). (v1.1)
 - W4 Fixed day for a person: none by default. Hard.
 - P1 Never on the same day: none by default. Hard.
 - A2/A3 Preferences (prefer, prefer not): weights 2 and 3; max 6 prefer-not days per month.
@@ -157,9 +170,11 @@ Everything below is binding. Where the brief was silent, the decision is recorde
 | Solve request/response (camelCase)    | `lib/types.ts` (`SolveRequest`, `SolveResponse`, …)                               |
 | JSON Schema of the same               | `lib/solver-contract.json` (`$defs.SolveRequest`, `$defs.SolveResponse`, …)       |
 | Validator (browser + route)           | `lib/validate.ts`: `validateSolveRequest`, `validateSolveResponse`, `validateDef` |
+| Solve error body (v1.1)               | `SolveErrorResponse` / `$defs.SolveErrorResponse`, header `SOLVE_TEAM_HEADER`     |
 | supabase-js typing                    | `lib/supabase/database.types.ts` (derived from `lib/types.ts`)                    |
 | DB rows -> SolveRequest               | `lib/solve-request.ts`: `buildSolveRequest()`                                     |
-| Browser call                          | `lib/solve-client.ts`: `requestSolve()`                                           |
+| Browser call                          | `lib/solve-client.ts`: `requestSolve(req, { teamId })`                            |
+| Team reads and writes (server)        | `lib/data/store.ts`: `getStore(teamId)` (§5.6)                                    |
 
 Tests keep these in sync: the registry is checked against the schema param by param.
 
@@ -175,8 +190,16 @@ Tests keep these in sync: the registry is checked against the schema param by pa
   "Preferences" card (`group: "preferences"`). So the registry has 12 entries for the
   brief's 11 lines.
 - **C1 vs teams.coverage\_\***: the team columns are the source of truth. `days[].required` is
-  computed from them (holiday > weekend > weekday). Editing the C1 card writes the team
-  columns; the C1 rule row stays for its card and `hard` flag.
+  the date's `coverage_overrides` row if there is one, else the team column for its kind of
+  day (holiday > weekend > weekday). Editing the C1 card writes the team columns; the C1
+  rule row stays for its card and `hard` flag, and `buildSolveRequest` always sends C1's
+  params from the team columns.
+- **Coverage fixes (v1.1)**: a `{ kind: "coverage", dates, required }` patch from the solver
+  or precheck writes `coverage_overrides` for exactly those dates. To change a whole kind of
+  day, a fix is a `{ kind: "rule", ruleId: <C1>, params: { weekday: n } }` patch, which
+  writes the team column (`lib/data/patch.ts`).
+- **Hardness (v1.1)**: `RuleTemplate.hardness` is `hard`, `soft`, `band+soft` (F1-F3) or
+  `either` (S2, S5). `canChooseHardness()` says whether the Strict / Ideally switch shows.
 - **fte**: there is no `members.fte` column; `buildSolveRequest` sends `fte: 1`. **hours**:
   no shift-length setting; stats count 24 h per day (`HOURS_PER_SHIFT`). Both are open
   contract change requests.
@@ -207,9 +230,12 @@ clients may update (`teams`: settings + status; `members`: name, color, submitte
 
 Automatic, via triggers:
 
-- Every insert/update/delete on `teams`, `members`, `holidays`, `rule_instances` writes an
-  `activity` row with `{ changed: { col: { from, to } } }` (or `{ row }`), attributed to the
-  acting member. Token hashes never appear in activity.
+- Every insert/update/delete on `teams`, `members`, `holidays`, `rule_instances` and
+  `coverage_overrides` writes an `activity` row with `{ changed: { col: { from, to } } }` (or
+  `{ row }`), attributed to the acting member. Token hashes never appear in activity.
+  `coverage_overrides` actions: `coverage.added | coverage.updated | coverage.removed`.
+- Painting is logged by the app, not a trigger: at most one `availability.updated` row per
+  member per 5 minutes (`lib/data/availability.ts`), so "last active" moves.
 - `schedules.version` is assigned 1, 2, 3 … per team (whatever you send is ignored).
 - Reviews only on `draft` schedules. A `changes` review needs a non-blank comment and marks
   the schedule `rejected`. When every member has approved, the schedule and the team become
@@ -229,7 +255,7 @@ The RLS suite (`supabase/tests/rls.test.ts`) runs the migration in PGlite on eve
 ### 5.4 Auth
 
 Passwordless. `supabase.auth.signInWithOtp({ email, options: { emailRedirectTo } })` sends one
-email with both the magic link and the 6-digit code (template:
+email with both the magic link and the 6-digit code, valid 15 minutes (`otp_expiry = 900`) (template:
 `supabase/templates/magic_link.html`). The link lands on `app/auth/confirm/route.ts`; the
 code is verified client-side with `supabase.auth.verifyOtp({ email, token, type: "email" })`
 (radix-ui ships `unstable_OneTimePasswordField`). `proxy.ts` refreshes the session cookie.
@@ -242,6 +268,44 @@ Clients: `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (RSC, acti
 `/t/demo` renders the Dream Team fixture (`lib/fixtures/dream-team.ts`) with no database.
 `getTeamShell()` in `lib/data/team.ts` handles it. Build your UI against it first; CI's e2e
 smoke tests run in demo mode. Load the rest of the fixture with `dreamTeamRows()`.
+
+Local mode: with no Supabase configured, every team (not only the demo) lives in an
+in-memory store (`lib/data/store-local.ts`), sign-in is simulated (any code is `123456`) and
+emails land in `/auth/dev-outbox`. The Playwright journeys run this way. The demo team is
+read-only for writes from the painter (its paint stays in the tab).
+
+### 5.6 The team data layer (`lib/data`)
+
+Server components and server actions read and write through one interface, `Store`
+(`lib/data/store.ts`), so the same code runs on Supabase (RLS applies, acting as the
+signed-in person) and on the in-memory local store. Don't call `supabase.from(...)` in
+feature code; add a `Store` method (both backends + a test) instead.
+
+```ts
+import { getStore } from "@/lib/data/store"; // server only
+import { getTeamShell } from "@/lib/data/team"; // team + members + me, cached per request
+const store = getStore(teamId);
+```
+
+| Need                           | Call                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| Signed-in user / my member row | `getUser()`, `currentMember(teamId)`                                     |
+| Team, people                   | `getTeam`, `listMembers`, `updateTeam(teamId, TeamPatch)`                |
+| Rules, holidays                | `listRules`, `upsertRule`, `listHolidays`, `setHolidayEnabled`, …        |
+| Coverage overrides             | `listCoverageOverrides`, `setCoverageOverrides(teamId, dates, n/null)`   |
+| Availability (team), my paint  | `listAvailability`, `saveAvailability(memberId, diff)`, `paint`          |
+| Homework done                  | `setSubmitted(memberId, iso \| null)` (only yourself)                    |
+| Schedules                      | `latestSchedule(teamId, { reviewableOnly })`, `insertSchedule`           |
+| Activity                       | `listActivity`, `lastActivity(teamId, action, memberId?)`, `logActivity` |
+
+Helpers: `lib/data/generate.ts` (snapshot -> SolveRequest, response -> schedule row,
+`isReviewable`), `lib/data/patch.ts` (`planPatch`: ConflictPatch -> writes),
+`lib/data/fixes.ts` (precheck issues -> conflict cards), `lib/data/activity.ts` (activity
+rows -> sentences), `lib/data/result.ts` (`ActionResult`, error codes under `team.errors`).
+Server actions return `ActionResult` and never throw expected errors to the browser.
+
+The solver runs each local HiGHS solve in a `worker_thread` created for that request and
+terminated when it answers (`lib/solver/thread.ts`); `/api/health` reports `thread: "ok"`.
 
 ---
 
@@ -265,6 +329,8 @@ Shared code you need but don't own: wrap or extend it inside your folder
 (`components/painter/day-cell.tsx` composing `StateSwatch`), then request the upstream change.
 
 New `components/ui` primitives: build in your folder first; propose promotion in your report.
+Promoted in v1.1: `components/ui/fields.tsx` (Field, TextInput, SelectInput, InlineSelect,
+NumberStepper, InlineNumber) and the `Toaster` `id` / `position` options.
 
 New migrations: allowed for additive objects that only your area uses (a view, an index, an
 RPC), named `YYYYMMDDHHMMSS_<area>_<what>.sql`, with an RLS test. Remember the init migration
@@ -276,16 +342,18 @@ policy or trigger is a contract change.
 Every user-facing string lives in `messages/en.json`. No literals in JSX, including
 `aria-label`s. Messages are typed (`global.d.ts`): a missing key fails `pnpm typecheck`.
 
-| Namespace                                              | Owner                            |
-| ------------------------------------------------------ | -------------------------------- |
-| `meta`, `common`, `brand`, `theme`, `states`, `errors` | foundation (append-only for all) |
-| `nav`, `shell`, `newTeam`, `join`, `home`, `rules`     | team                             |
-| `availability`                                         | painter                          |
-| `schedule`, `stats`                                    | views                            |
-| `review`, `emails`                                     | review                           |
-| `solver`                                               | solver                           |
-| `export` (create it)                                   | exports                          |
-| `landing`                                              | landing                          |
+Namespaces in use (v1.1) and their owners:
+
+| Namespace                                                  | Owner                                |
+| ---------------------------------------------------------- | ------------------------------------ |
+| `meta`, `common`, `brand`, `theme`, `states`, `errors`     | foundation (append-only for all)     |
+| `team`, `newTeam`, `join`, `home`, `rules`, `shell`, `nav` | team                                 |
+| `painter`, `availability` (page title)                     | painter                              |
+| `solver`                                                   | solver                               |
+| `schedule`, `stats`                                        | views (coming)                       |
+| `review`, `emails`                                         | review (coming; the brief's "email") |
+| `export` (create it)                                       | exports (coming)                     |
+| `landing`                                                  | landing (marketing; coming)          |
 
 Rules: edit only inside your namespace; never rename or delete a key someone else may use;
 use ICU plurals (`{count, plural, one {# day} other {# days}}`) rather than string building.
@@ -342,3 +410,25 @@ together.
 1. `members.fte` (part-time) feeding `SolveMember.fte`.
 2. Shift length (hours per day) per team, feeding `MemberStats.hours`.
 3. Weekend days per country (Fri/Sat regions) instead of fixed Sat/Sun.
+
+## 11. Contract changelog
+
+### 1.1 (2026-11-29, integration of team, solver and painter)
+
+- `SolveErrorResponse.error` gains `rate_limited` (+ `retryAfterMs`); also
+  `$defs.SolveErrorResponse` in `lib/solver-contract.json`. `SOLVE_TEAM_HEADER`
+  (`x-fillmark-team`) carries the team id; `requestSolve(req, { teamId })` sends it.
+- `LIMITS.solveTimeLimitMs` 60 s -> 15 s. `SOLVER_URL` documented (.env.example, README,
+  docs/DEPLOY.md).
+- Registry: S2 and S5 have `hardness: "either"` (default Ideally, may be Strict);
+  `canChooseHardness()`.
+- New table `coverage_overrides` (migration `20261129000000_coverage_overrides.sql`): RLS
+  like team settings, activity on change. `buildSolveRequest({ coverageOverrides })` uses it
+  for `days[].required`; `RulesSnapshot.coverageOverrides` freezes it on a schedule;
+  coverage fixes on dates write it (§5.2).
+- Supabase auth `otp_expiry = 900` (15-minute links and codes).
+- Painter persists through `lib/data` (`saveAvailability`, `setSubmitted`) and logs a
+  debounced `availability.updated` activity row.
+- Design system: `--state-u` oklch(0.55 0.12 22) (AA with white, tested); `Toaster`
+  `position` option; form fields promoted to `components/ui/fields.tsx`.
+- Solver concurrency: one worker thread per solve request (§5.6).

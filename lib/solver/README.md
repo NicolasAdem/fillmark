@@ -1,14 +1,20 @@
 # lib/solver
 
 Owner: solver agent. Entry point: `solve(request): Promise<SolveResponse>` (`index.ts`),
-called by `app/api/solve/route.ts`. Browser-side checks: `lib/precheck.ts`.
+called by `app/api/solve/route.ts`. Browser-side checks: `lib/precheck.ts`. The browser
+sends the team id in the `x-fillmark-team` header (`requestSolve(req, { teamId })`); the
+route allows one solve per team per 10 s (429 `rate_limited` with `retryAfterMs`).
 
 ## Solver backends
 
-- **Local (default): HiGHS WebAssembly** (`highs` npm package) in the Next.js Node process.
-  Pure Node, no native binaries, no workers. Single-threaded Wasm build, `random_seed` fixed,
-  people and rules sorted by id: the same request gives the same schedule whenever the solve
-  finishes inside its time limit.
+- **Local (default): HiGHS WebAssembly** (`highs` npm package), `local.ts`. Inside the
+  Next.js server each solve runs in a `worker_thread` created for that request and
+  terminated when it answers (`thread.ts` + `worker.ts`; hard kill at the cap + 3 s), so one
+  team's solve never blocks other requests. Not a pool, nothing long-running. If the thread
+  can't start, it solves in-process; `SOLVER_THREAD=off` forces in-process. Tests and
+  scripts solve in-process. Pure Node, no native binaries. Single-threaded Wasm build,
+  `random_seed` fixed, people and rules sorted by id: the same request gives the same
+  schedule whenever the solve finishes inside its time limit.
 - **Remote: `SOLVER_URL`.** When set, `solve()` POSTs the unchanged `SolveRequest` JSON to that
   URL and expects a `SolveResponse` (same contract, `lib/solver-contract.json`), e.g. a future
   Python OR-Tools CP-SAT service. The answer is validated; on HTTP error, timeout (15 s) or an

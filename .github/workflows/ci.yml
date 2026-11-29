@@ -44,7 +44,7 @@ jobs:
           retention-days: 1
 
   e2e:
-    name: E2E smoke (Playwright)
+    name: "E2E (Playwright: smoke + journeys)"
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15

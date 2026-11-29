@@ -71,7 +71,15 @@ jobs. Resend sends email.
    | `EMAIL_FROM`                    | `Fillmark <hello@fillmark.ai>`            |
    | `APP_URL`                       | `https://fillmark.ai` (no trailing slash) |
    | `CRON_SECRET`                   | the random secret from step 0             |
+   | `SOLVER_URL`                    | optional: remote solver URL (see below)   |
    | `NEXT_TELEMETRY_DISABLED`       | `1` (optional)                            |
+
+   `SOLVER_URL` (optional): an HTTPS endpoint that takes the unchanged `SolveRequest` JSON
+   and answers a `SolveResponse` (`lib/solver-contract.json`), e.g. a future OR-Tools
+   service. Leave it unset to use the built-in HiGHS solver. If the remote solver errors,
+   times out (15 s) or answers something invalid, `/api/solve` falls back to HiGHS.
+   `SOLVER_THREAD=off` (optional, workaround only) solves on the main thread instead of a
+   per-request worker thread.
 
 5. **Deploy.** Then attach the domain `fillmark.ai` (Domains → connect, then enable SSL).
 6. **Auto-deploy:** pushes to `main` redeploy. Keep `main` protected by CI.
@@ -83,6 +91,7 @@ jobs. Resend sends email.
    {
      "ok": true,
      "highs": "ok",
+     "thread": "ok",
      "env": {
        "supabase": true,
        "serviceRole": true,
@@ -92,7 +101,9 @@ jobs. Resend sends email.
      }
    }
    ```
-   `highs: "ok"` proves the WebAssembly solver loads and solves inside the deployed bundle.
+   `highs: "ok"` proves the WebAssembly solver loads and solves inside the deployed bundle;
+   `thread: "ok"` proves a solve also runs in a worker thread (the path `/api/solve` uses,
+   so one team's solve never blocks other requests).
 2. Open `/t/demo`: the Dream Team demo renders with no database access.
 3. **Config check.** There are reports that Hostinger's Next.js builder can generate its own
    `next.config` and silently ignore the project's. Fillmark needs its `next.config.mjs` (the
@@ -131,8 +142,9 @@ select cron.schedule(
 
 ## 5. Limits to remember
 
-- Every request must finish well under **120 s**. The solver is capped at 60 s
-  (`LIMITS.solveTimeLimitMs`).
+- Every request must finish well under **120 s**. The solver is capped at 15 s
+  (`LIMITS.solveTimeLimitMs`), one solve per team per 10 s, each in a worker thread that
+  ends with its request.
 - No Edge runtime, no image optimisation (`images.unoptimized`), no background processes.
 - `next start` serves everything; there is no separate static host.
 
