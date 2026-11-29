@@ -12,11 +12,14 @@ import { DbError, fail, type ActionResult } from "@/lib/data/result";
 import { getStore } from "@/lib/data/store";
 import type { GenerateSnapshot, NewSchedule } from "@/lib/data/types";
 import { nextPersonColor } from "@/lib/brand";
+import { DEMO_TEAM_ID } from "@/lib/fixtures/dream-team";
 import type { ConflictPatch } from "@/lib/types";
 
 const uuidish = (s: unknown): s is string => typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s);
 
 async function actor(teamId: string) {
+  // Visitors share the demo: refuse up front (before a solve is spent on it).
+  if (teamId === DEMO_TEAM_ID) throw new DbError("demo_read_only");
   const store = getStore(teamId);
   const me = await store.currentMember(teamId);
   if (!me) throw new DbError("not_a_member");

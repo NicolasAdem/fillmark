@@ -350,6 +350,11 @@ describe("migration + RLS", () => {
       (await one<{ status: string }>("select status from public.schedules where id = $1", [v1.id]))
         .status,
     ).toBe("rejected");
+    // A change request reopens painting (v1.2): the team is collecting again.
+    expect(
+      (await one<{ status: string }>("select status from public.teams where id = $1", [teamId]))
+        .status,
+    ).toBe("collecting");
 
     const v2 = await as(users.anna, () =>
       one<{ id: string; version: number }>(

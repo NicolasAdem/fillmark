@@ -25,15 +25,21 @@ async function openChangesDialog(page: Page) {
   }).toPass({ timeout: 15_000 });
 }
 
-/** Retries the click for the same reason; done once the decision is recorded. */
+/**
+ * Retries the click for the same reason; done once the decision is recorded. The last
+ * approval turns the page into the approved screen (celebration), so that counts as done too.
+ */
 async function approve(page: Page) {
-  const approved = page.getByRole("button", { name: "Approved" });
+  const done = page
+    .getByRole("button", { name: "Approved" })
+    .or(page.getByTestId("celebration"))
+    .first();
   await expect(async () => {
-    if (!(await approved.isVisible())) {
+    if (!(await done.isVisible())) {
       await page.getByRole("button", { name: "Approve", exact: true }).click({ timeout: 5_000 });
     }
     // Under a busy server the action can take a while to come back.
-    await expect(approved).toBeVisible({ timeout: 15_000 });
+    await expect(done).toBeVisible({ timeout: 15_000 });
   }).toPass({ timeout: 60_000 });
 }
 

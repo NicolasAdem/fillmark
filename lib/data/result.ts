@@ -16,6 +16,7 @@ export const ERROR_CODES = [
   "schedule_closed",
   "team_full",
   "team_locked",
+  "demo_read_only",
   "invalid_input",
   "too_soon",
   "code_wrong",

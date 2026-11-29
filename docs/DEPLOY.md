@@ -117,8 +117,12 @@ jobs. Resend sends email.
 
 No Vercel cron, no workers: Supabase calls the app on a schedule. Enable the `pg_cron` and
 `pg_net` extensions (Dashboard → Database → Extensions), store the secret in Vault, then
-schedule an HTTPS call. The review agent builds the endpoint (`app/api/cron/reminders`); it
-must check `Authorization: Bearer <CRON_SECRET>` and finish well under 120 s.
+schedule an HTTPS call to `app/api/cron/reminders`, which must check
+`Authorization: Bearer <CRON_SECRET>` and finish well under 120 s.
+
+> **Not built yet (contract 1.2).** The reminder email template exists
+> (`emails/reminder.tsx`) but the route doesn't. Until it lands, skip this section: nothing
+> breaks, people just aren't reminded automatically (the in-app nudges still work).
 
 ```sql
 select vault.create_secret('<CRON_SECRET>', 'cron_secret');

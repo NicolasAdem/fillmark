@@ -869,7 +869,8 @@
       "reasonMissing": "Pick the closest reason.",
       "closed": "This version has already been decided. Reload to see where it landed.",
       "notAMember": "Sign in as a member of this team to review.",
-      "generic": "That didn't go through. Please try again."
+      "generic": "That didn't go through. Please try again.",
+      "demo": "This is the sample team, so reviews aren't saved. Start your own team to try it for real."
     },
     "toast": {
       "approved": "Approved. Thank you.",
@@ -1087,6 +1088,7 @@
       "schedule_closed": "This schedule is closed for changes.",
       "team_full": "A team has at most 15 people.",
       "team_locked": "Painting is closed while a schedule is in review. Ask for changes to reopen it.",
+      "demo_read_only": "This is the sample team, so changes aren't saved. Start your own team to try it for real.",
       "invalid_input": "Something in that doesn't look right. Check it and try again.",
       "too_soon": "Give it a moment before trying again.",
       "code_wrong": "That code didn't work. Check it, or ask for a new one.",

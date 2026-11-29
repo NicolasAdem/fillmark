@@ -12,7 +12,7 @@ import { getStore } from "@/lib/data/store";
 import { DEMO_TEAM_ID } from "@/lib/fixtures/dream-team";
 
 async function self(teamId: string, memberId: string) {
-  if (teamId === DEMO_TEAM_ID) throw new DbError("invalid_input", "demo is read-only");
+  if (teamId === DEMO_TEAM_ID) throw new DbError("demo_read_only");
   const store = getStore(teamId);
   const [me, team] = await Promise.all([store.currentMember(teamId), store.getTeam(teamId)]);
   if (!me || !team || me.id !== memberId) throw new DbError("not_a_member");

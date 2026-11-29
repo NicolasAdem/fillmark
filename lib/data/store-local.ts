@@ -138,6 +138,14 @@ async function requireMember(d: LocalDb, teamId: string) {
   return actor;
 }
 
+/**
+ * The demo team is shared by every visitor of /t/demo, so nothing they do is stored: its
+ * story is written once by lib/data/demo.ts. Calendar-feed links still work (exports).
+ */
+function requireWritable(teamId: string) {
+  if (teamId === DEMO_TEAM_ID) throw new DbError("demo_read_only");
+}
+
 /** Mirrors the collecting_lock migration: painting and homework close outside "collecting". */
 function requireCollecting(d: LocalDb, teamId: string) {
   const team = d.teams.get(teamId);
@@ -206,6 +214,7 @@ export function localStore(): Store {
     },
 
     async updateTeam(teamId, patch) {
+      requireWritable(teamId);
       const d = db();
       await requireMember(d, teamId);
       const team = d.teams.get(teamId);
@@ -226,6 +235,7 @@ export function localStore(): Store {
     },
 
     async inviteMember(teamId, who) {
+      requireWritable(teamId);
       const d = db();
       await requireMember(d, teamId);
       const members = membersOf(d, teamId);
@@ -250,6 +260,7 @@ export function localStore(): Store {
     },
 
     async reissueInvite(memberId) {
+      requireWritable(db().members.get(memberId)?.team_id ?? "");
       const d = db();
       const m = d.members.get(memberId);
       if (!m) throw new DbError("not_a_member");
@@ -261,6 +272,7 @@ export function localStore(): Store {
     },
 
     async removeMember(memberId) {
+      requireWritable(db().members.get(memberId)?.team_id ?? "");
       const d = db();
       const m = d.members.get(memberId);
       if (!m) return;
@@ -309,6 +321,7 @@ export function localStore(): Store {
     },
 
     async insertRules(teamId, rows) {
+      requireWritable(teamId);
       const d = db();
       for (const row of rows) {
         d.rules.push({ ...row, id: randomUUID(), team_id: teamId } as RuleInstanceRow);
@@ -316,6 +329,7 @@ export function localStore(): Store {
     },
 
     async upsertRule(teamId, templateId, patch) {
+      requireWritable(teamId);
       const d = db();
       await requireMember(d, teamId);
       const i = d.rules.findIndex((r) => r.team_id === teamId && r.template_id === templateId);
@@ -345,11 +359,13 @@ export function localStore(): Store {
     },
 
     async insertHolidays(teamId, rows) {
+      requireWritable(teamId);
       const d = db();
       for (const r of rows) d.holidays.push({ ...r, team_id: teamId });
     },
 
     async upsertHoliday(teamId, row) {
+      requireWritable(teamId);
       const d = db();
       await requireMember(d, teamId);
       const i = d.holidays.findIndex((h) => h.team_id === teamId && h.date === row.date);
@@ -366,6 +382,7 @@ export function localStore(): Store {
     },
 
     async setHolidayEnabled(teamId, date, enabled) {
+      requireWritable(teamId);
       const d = db();
       await requireMember(d, teamId);
       const h = d.holidays.find((x) => x.team_id === teamId && x.date === date);
@@ -378,6 +395,7 @@ export function localStore(): Store {
     },
 
     async removeHoliday(teamId, date) {
+      requireWritable(teamId);
       const d = db();
       await requireMember(d, teamId);
       const h = d.holidays.find((x) => x.team_id === teamId && x.date === date);
@@ -398,6 +416,7 @@ export function localStore(): Store {
     },
 
     async setCoverageOverrides(teamId, dates, required) {
+      requireWritable(teamId);
       const d = db();
       await requireMember(d, teamId);
       for (const date of new Set(dates)) {
@@ -423,6 +442,7 @@ export function localStore(): Store {
     },
 
     async paint(memberId, dates, state) {
+      requireWritable(db().members.get(memberId)?.team_id ?? "");
       const d = db();
       const m = await requireSelf(d, memberId);
       requireCollecting(d, m.team_id);
@@ -433,6 +453,7 @@ export function localStore(): Store {
     },
 
     async saveAvailability(memberId, diff) {
+      requireWritable(db().members.get(memberId)?.team_id ?? "");
       const d = db();
       const m = await requireSelf(d, memberId);
       requireCollecting(d, m.team_id);
@@ -446,6 +467,7 @@ export function localStore(): Store {
     },
 
     async setSubmitted(memberId, at) {
+      requireWritable(db().members.get(memberId)?.team_id ?? "");
       const d = db();
       const m = await requireSelf(d, memberId);
       if (m.submitted_at === at) return;
@@ -538,6 +560,7 @@ export function localStore(): Store {
     },
 
     async insertSchedule(teamId, row) {
+      requireWritable(teamId);
       const d = db();
       await requireMember(d, teamId);
       const version = d.schedules.filter((s) => s.team_id === teamId).length + 1;
@@ -561,6 +584,7 @@ export function localStore(): Store {
     },
 
     async submitReview(scheduleId, input) {
+      requireWritable(db().schedules.find((s) => s.id === scheduleId)?.team_id ?? "");
       const d = db();
       const schedule = d.schedules.find((s) => s.id === scheduleId);
       if (!schedule) throw new DbError("not_a_member");
@@ -630,6 +654,7 @@ export function localStore(): Store {
     },
 
     async logActivity(teamId, action, details) {
+      requireWritable(teamId);
       const d = db();
       await requireMember(d, teamId);
       await log(d, teamId, action, details);

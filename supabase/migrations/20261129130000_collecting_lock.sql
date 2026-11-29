@@ -48,3 +48,22 @@ create trigger availability_collecting before insert or update or delete on publ
 
 create trigger members_collecting before update of submitted_at on public.members
   for each row execute function public.guard_collecting();
+
+-- A change request reopens painting: the team goes back to 'collecting' in the same
+-- transaction as the review (apply_review rejects the schedule), whoever wrote the row.
+create function public.reopen_on_changes()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.teams t set status = 'collecting'
+  from public.schedules s
+  where s.id = new.schedule_id and t.id = s.team_id and t.status <> 'collecting';
+  return new;
+end;
+$$;
+
+create trigger reviews_reopen after insert or update of decision on public.reviews
+  for each row when (new.decision = 'changes') execute function public.reopen_on_changes();

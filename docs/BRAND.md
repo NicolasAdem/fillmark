@@ -69,8 +69,9 @@ People appear by name. Nobody is ever labelled "admin", "owner" or "manager".
 
 ## Type
 
-Geist Sans (UI) and Geist Mono (codes, numbers in tables), self-hosted via the `geist`
-package (no network at build). Tight tracking on headings (`tracking-tight`), `text-balance`
+Geist Sans (UI) and Geist Mono (codes, numbers in tables), self-hosted as Latin subsets in
+`app/_fonts` (from the `geist` package; `app/fonts.ts` has the command), no network at
+build. Only Sans is preloaded; the landing page sticks to Sans (`.tabular` for figures). Tight tracking on headings (`tracking-tight`), `text-balance`
 on titles, `text-pretty` on paragraphs, `.tabular` for numbers that line up.
 
 | Use           | Class                                                                 |

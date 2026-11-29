@@ -1,6 +1,6 @@
 # Fillmark — product spec, contract and conventions
 
-Contract version: **1.1** (2026-11-29). What changed since 1.0: see §11.
+Contract version: **1.2** (2026-11-29). What changed since 1.1 (and 1.0): see §11.
 
 This is the source of truth for everyone building Fillmark (fillmark.ai). Read it end to end
 before your first commit. Sections 1–4 restate the founding brief verbatim; section 5 records
@@ -33,7 +33,8 @@ Latest Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, Framer Motion
 lucide-react; Supabase (Postgres, Auth email OTP + magic link, RLS); solver as a Next.js Node
 route app/api/solve using the highs npm package (HiGHS WebAssembly); Resend + React Email;
 next-intl (all strings in messages/en.json); date-holidays; Recharts; canvas-confetti; pnpm,
-ESLint, Prettier, Vitest, Playwright.
+ESLint, Prettier, Vitest, Playwright. Exports (v1.2): `exceljs` (Excel), `ical.js` (dev only:
+the tests parse the .ics feed with it).
 
 Installed versions (see package.json): Next 16, React 19, Tailwind 4 (CSS-first config in
 `app/globals.css`), TypeScript 6, next-intl 4, `motion` 14 (Framer Motion's current package;
@@ -80,7 +81,10 @@ app/t/[teamId]/schedule/        receipt, ribbon, list views
 app/t/[teamId]/stats/           charts
 app/t/[teamId]/review/          approve / request changes
 app/api/feed/[token]/route.ts   .ics subscription feed
+app/api/feed/download/[teamId]  Excel / CSV / .ics snapshot downloads (v1.2)
+app/api/feed/print/[teamId]     the year on one printable page (v1.2)
 app/api/solve/route.ts          solver endpoint (Node runtime, HiGHS)
+app/dev/emails/                 every email template rendered with sample props (dev only)
 lib/solver/                     model builder, solver, conflict explainer
 lib/types.ts                    shared types
 lib/solver-contract.json        JSON Schema of solve request/response
@@ -136,10 +140,15 @@ Response
   changedCells: number, solveMs: number }
 ```
 
-Errors (v1.1): `{ error: "invalid_request" | "unauthorized" | "too_large" | "rate_limited" |
-"solver_failed", issues?, message?, retryAfterMs? }` with HTTP 400 / 401 / 413 / 429 / 500.
-The browser sends the team id in the `x-fillmark-team` header (`SOLVE_TEAM_HEADER`); the
-route allows one solve per team per 10 s and answers 429 with `Retry-After`.
+Errors (v1.2): `{ error: "invalid_request" | "unauthorized" | "forbidden" | "too_large" |
+"rate_limited" | "solver_failed", issues?, message?, retryAfterMs? }` with HTTP 400 / 401 /
+403 / 413 / 429 / 500. The browser sends the team id in the `x-fillmark-team` header
+(`SOLVE_TEAM_HEADER`); the route allows one solve per team per 10 s and answers 429 with
+`Retry-After`.
+
+Who may solve (v1.2), by that header: the demo team, anyone; any other team, a signed-in
+member of it (401 signed out, 403 `forbidden` otherwise), in Supabase and local mode alike;
+no header, refused with Supabase (401 / 403) and open in local mode (dev, CI).
 
 ### Version 1 rule templates
 
@@ -172,6 +181,7 @@ Everything below is binding. Where the brief was silent, the decision is recorde
 | Validator (browser + route)           | `lib/validate.ts`: `validateSolveRequest`, `validateSolveResponse`, `validateDef` |
 | Solve error body (v1.1)               | `SolveErrorResponse` / `$defs.SolveErrorResponse`, header `SOLVE_TEAM_HEADER`     |
 | supabase-js typing                    | `lib/supabase/database.types.ts` (derived from `lib/types.ts`)                    |
+| Waitlist row (v1.2, server-only)      | `lib/types.ts` (`WaitlistRow`), `database.types.ts` (`waitlist`)                  |
 | DB rows -> SolveRequest               | `lib/solve-request.ts`: `buildSolveRequest()`                                     |
 | Browser call                          | `lib/solve-client.ts`: `requestSolve(req, { teamId })`                            |
 | Team reads and writes (server)        | `lib/data/store.ts`: `getStore(teamId)` (§5.6)                                    |
@@ -243,9 +253,20 @@ Automatic, via triggers:
 - Only the person themselves can set their `submitted_at` ("Homework done").
 - Max 15 members per team.
 
+- **Painting lock (v1.2, migration `20261129130000_collecting_lock.sql`):** while a team's
+  status is anything but `collecting` (a draft is in review, or the schedule is approved),
+  client writes to `availability` and to `members.submitted_at` raise `team_locked`. A change
+  request sets the team back to `collecting` (trigger `reviews_reopen`, and the review flow
+  for the local store), which reopens both. The service role and cascading deletes are never blocked. The painter shows the same
+  lock (read-only) and reloads into it if a save is refused.
+- **Waitlist (v1.2, migration `20261129120000_landing_waitlist.sql`):** `public.waitlist`
+  (email, source, created_at; unique on `lower(email)`). RLS on with no policies, no client
+  privileges; only the service role inserts (the landing page's server action).
+
 Error codes raised (`DbErrorCode` in `database.types.ts`): `not_signed_in`, `not_a_member`,
 `already_joined`, `invite_not_found`, `invite_claimed`, `email_mismatch`, `not_your_feed`,
-`not_your_homework`, `schedule_closed`, `wrong_team`, `team_full`. Map them to friendly copy.
+`not_your_homework`, `schedule_closed`, `wrong_team`, `team_full`, `team_locked` (v1.2). Map
+them to friendly copy (`team.errors.*`). The app adds `demo_read_only` (§5.5).
 
 Realtime is enabled for `members`, `schedules`, `reviews`, `activity`.
 
@@ -268,6 +289,29 @@ Clients: `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (RSC, acti
 `/t/demo` renders the Dream Team fixture (`lib/fixtures/dream-team.ts`) with no database.
 `getTeamShell()` in `lib/data/team.ts` handles it. Build your UI against it first; CI's e2e
 smoke tests run in demo mode. Load the rest of the fixture with `dreamTeamRows()`.
+
+**One demo story (v1.2).** `ensureDemoSchedules(teamId)` (`lib/data/demo.ts`; a no-op for
+real teams) solves the Dream Team's year with the real solver, once per in-memory database
+(concurrent first visits share one build), and writes this history with realistic
+timestamps and activity rows:
+
+1. v1, generated by Anna. Anna and Chloe approve; Ben asks for changes (reason
+   `availability`): his sister's wedding falls on one of his weekends, and he marks that
+   Saturday and Sunday Unavailable. v1 is `rejected`.
+2. v2, re-solved around v1 (ST1), so only the days around the wedding move. Ben, Chloe and
+   Anna approve: v2 and the team are `approved`.
+
+So every screen (receipt, ribbon, list, stats, version switcher, "what changed", review
+timeline, celebration) and every export (feed, Excel, CSV, print) has real data. It is
+called by `getTeamShell` (every team page), the team home, the schedule loader and the
+export loaders; nothing else may build demo schedules.
+
+**The demo is read-only.** Every visitor shares it, so the local store refuses writes to the
+demo team with `demo_read_only` (friendly copy under `team.errors` and `review.errors.demo`),
+and the team actions refuse it before spending a solve. Exceptions: making a calendar-feed
+link (so demo exports work) and the painter, which keeps the demo's paint in the tab. The
+demo painter is a sandbox of the painting phase: it starts from the fixture's homework state
+and never locks unless `?locked=1`.
 
 Local mode: with no Supabase configured, every team (not only the demo) lives in an
 in-memory store (`lib/data/store-local.ts`), sign-in is simulated (any code is `123456`) and
@@ -296,7 +340,18 @@ const store = getStore(teamId);
 | Availability (team), my paint  | `listAvailability`, `saveAvailability(memberId, diff)`, `paint`          |
 | Homework done                  | `setSubmitted(memberId, iso \| null)` (only yourself)                    |
 | Schedules                      | `latestSchedule(teamId, { reviewableOnly })`, `insertSchedule`           |
+| Every version (v1.2)           | `listSchedules(teamId)`: full rows, **oldest first**                     |
+| Reviews (v1.2)                 | `listReviews(teamId)`, `submitReview(scheduleId, ReviewInput)`           |
+| Exports (v1.2)                 | `approvedSchedule(teamId)` (latest approved; drafts are never exported)  |
+| Calendar feeds (v1.2)          | `rotateFeedToken`, `revokeFeed`, `activeFeed` (yourself), `resolveFeed`  |
 | Activity                       | `listActivity`, `lastActivity(teamId, action, memberId?)`, `logActivity` |
+
+`listSchedules` is the one implementation (views and review both asked for it); review
+screens read it newest first through `components/review/load.ts`. `submitReview` mirrors
+the review triggers in the local store (`statusAfterReview`, `lib/data/review.ts`).
+`resolveFeed(hashToken(token))` needs no session: on Supabase it is the one read that uses
+the service role (calendar apps send no cookie). Writes to availability and homework throw
+`team_locked` outside `collecting` in both backends (§5.3).
 
 Helpers: `lib/data/generate.ts` (snapshot -> SolveRequest, response -> schedule row,
 `isReviewable`), `lib/data/patch.ts` (`planPatch`: ConflictPatch -> writes),
@@ -307,6 +362,21 @@ Server actions return `ActionResult` and never throw expected errors to the brow
 The solver runs each local HiGHS solve in a `worker_thread` created for that request and
 terminated when it answers (`lib/solver/thread.ts`); `/api/health` reports `thread: "ok"`.
 
+### 5.7 What reaches the browser (v1.2)
+
+- **Messages.** The root layout sends only `SHARED_NAMESPACES` (`meta`, `common`, `brand`,
+  `theme`, `states`, `errors`; `lib/i18n/client-messages.ts`). Areas whose client components
+  translate wrap themselves in `<AppMessages>` (`components/ui/app-messages.tsx`, all
+  messages): `app/t/[teamId]`, `app/new`, `app/join`, `app/auth`. The marketing layout sends
+  the shared namespaces plus `marketing.demo` and `marketing.pricing.soon`. A new client
+  component outside those areas must have its namespace added there.
+- **Motion and toasts.** `MotionConfig` and the main `Toaster` live in `<AppProviders>`
+  (`components/ui/app-providers.tsx`), mounted by the team and create-team layouts, not the
+  root, so the landing page ships neither.
+- **Fonts.** `app/fonts.ts`: Geist Sans and Mono, Latin subsets in `app/_fonts` (OFL);
+  only Sans is preloaded. The landing page doesn't use Mono.
+- **CSS** is inlined into the HTML (`experimental.inlineCss`).
+
 ---
 
 ## 6. Folder ownership
@@ -314,16 +384,16 @@ terminated when it answers (`lib/solver/thread.ts`); `/api/health` reports `thre
 One owner per folder. Touch another agent's folder only to fix a build break, and say so in
 your report.
 
-| Agent                                  | Owns                                                                                                                                                                                                                                                                                                                                                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| solver                                 | `app/api/solve`, `lib/solver`, `lib/precheck.ts`                                                                                                                                                                                                                                                                                                                                               |
-| painter                                | `app/t/[teamId]/availability`, `components/painter`                                                                                                                                                                                                                                                                                                                                            |
-| team                                   | `app/new`, `app/join`, team home shell (`app/t/[teamId]/layout.tsx`, `app/t/[teamId]/page.tsx`, `lib/data`), `app/t/[teamId]/rules`, `components/team`, `app/auth`                                                                                                                                                                                                                             |
-| views                                  | `app/t/[teamId]/schedule`, `app/t/[teamId]/stats`, `components/schedule`                                                                                                                                                                                                                                                                                                                       |
-| review                                 | `app/t/[teamId]/review`, `emails`, `lib/email`, `components/review`                                                                                                                                                                                                                                                                                                                            |
-| exports                                | `app/api/feed`, `lib/export`, `components/export`                                                                                                                                                                                                                                                                                                                                              |
-| landing                                | `app/(marketing)`, `public/brand`                                                                                                                                                                                                                                                                                                                                                              |
-| foundation (shared; change by request) | `lib/types.ts`, `lib/solver-contract.json`, `lib/validate.ts`, `lib/rules/registry.ts`, `supabase/migrations/20261128000000_init.sql`, `lib/supabase`, `lib/i18n`, `lib/dates.ts`, `lib/brand.ts`, `lib/env.ts`, `lib/tokens.ts`, `lib/holidays.ts`, `lib/solve-request.ts`, `lib/fixtures`, `components/ui`, `app/globals.css`, `app/layout.tsx`, `app/providers.tsx`, config files, CI, docs |
+| Agent                                  | Owns                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| solver                                 | `app/api/solve`, `lib/solver`, `lib/precheck.ts`                                                                                                                                                                                                                                                                                                                                                                             |
+| painter                                | `app/t/[teamId]/availability`, `components/painter`                                                                                                                                                                                                                                                                                                                                                                          |
+| team                                   | `app/new`, `app/join`, team home shell (`app/t/[teamId]/layout.tsx`, `app/t/[teamId]/page.tsx`, `lib/data` incl. `lib/data/demo.ts`), `app/t/[teamId]/rules`, `components/team`, `app/auth`                                                                                                                                                                                                                                  |
+| views                                  | `app/t/[teamId]/schedule`, `app/t/[teamId]/stats`, `components/schedule`                                                                                                                                                                                                                                                                                                                                                     |
+| review                                 | `app/t/[teamId]/review`, `emails`, `lib/email`, `components/review`, `app/dev/emails`                                                                                                                                                                                                                                                                                                                                        |
+| exports                                | `app/api/feed` (feed, downloads, print), `lib/export`, `components/export`                                                                                                                                                                                                                                                                                                                                                   |
+| landing                                | `app/(marketing)`, `public/brand`, `app/manifest.ts`, `app/robots.ts`, `app/sitemap.ts`                                                                                                                                                                                                                                                                                                                                      |
+| foundation (shared; change by request) | `lib/types.ts`, `lib/solver-contract.json`, `lib/validate.ts`, `lib/rules/registry.ts`, `supabase/migrations/20261128000000_init.sql`, `lib/supabase`, `lib/i18n`, `lib/dates.ts`, `lib/brand.ts`, `lib/env.ts`, `lib/tokens.ts`, `lib/holidays.ts`, `lib/solve-request.ts`, `lib/fixtures`, `components/ui`, `app/globals.css`, `app/layout.tsx`, `app/providers.tsx`, `app/fonts.ts`, `app/_fonts`, config files, CI, docs |
 
 Shared code you need but don't own: wrap or extend it inside your folder
 (`components/painter/day-cell.tsx` composing `StateSwatch`), then request the upstream change.
@@ -331,6 +401,9 @@ Shared code you need but don't own: wrap or extend it inside your folder
 New `components/ui` primitives: build in your folder first; propose promotion in your report.
 Promoted in v1.1: `components/ui/fields.tsx` (Field, TextInput, SelectInput, InlineSelect,
 NumberStepper, InlineNumber) and the `Toaster` `id` / `position` options.
+Promoted in v1.2: `components/ui/logo.tsx` takes the landing's refined mark (the marketing
+`BrandLogo` reuses it), `components/ui/app-providers.tsx` and `components/ui/app-messages.tsx`
+(§5.7).
 
 New migrations: allowed for additive objects that only your area uses (a view, an index, an
 RPC), named `YYYYMMDDHHMMSS_<area>_<what>.sql`, with an RLS test. Remember the init migration
@@ -342,18 +415,24 @@ policy or trigger is a contract change.
 Every user-facing string lives in `messages/en.json`. No literals in JSX, including
 `aria-label`s. Messages are typed (`global.d.ts`): a missing key fails `pnpm typecheck`.
 
-Namespaces in use (v1.1) and their owners:
+Namespaces in use (v1.2) and their owners:
 
-| Namespace                                                  | Owner                                |
-| ---------------------------------------------------------- | ------------------------------------ |
-| `meta`, `common`, `brand`, `theme`, `states`, `errors`     | foundation (append-only for all)     |
-| `team`, `newTeam`, `join`, `home`, `rules`, `shell`, `nav` | team                                 |
-| `painter`, `availability` (page title)                     | painter                              |
-| `solver`                                                   | solver                               |
-| `schedule`, `stats`                                        | views (coming)                       |
-| `review`, `emails`                                         | review (coming; the brief's "email") |
-| `export` (create it)                                       | exports (coming)                     |
-| `landing`                                                  | landing (marketing; coming)          |
+| Namespace                                              | Owner                            |
+| ------------------------------------------------------ | -------------------------------- |
+| `meta`, `common`, `brand`, `theme`, `states`, `errors` | foundation (append-only for all) |
+| `team`, `newTeam`, `join`, `home`, `rules`, `shell`    | team                             |
+| `nav`                                                  | team (tab bar and sidebar)       |
+| `painter`, `availability` (page title)                 | painter                          |
+| `solver`                                               | solver                           |
+| `schedule`, `stats`                                    | views                            |
+| `review`, `emails`                                     | review                           |
+| `export`                                               | exports                          |
+| `marketing`                                            | landing                          |
+
+The scaffold's `landing` placeholder namespace is gone (the landing page uses `marketing`).
+Shared error codes live under `team.errors` (`ErrorCode` in `lib/data/result.ts`); the
+review flow maps its own under `review.errors`. Client components only see the namespaces
+their area sends (§5.7).
 
 Rules: edit only inside your namespace; never rename or delete a key someone else may use;
 use ICU plurals (`{count, plural, one {# day} other {# days}}`) rather than string building.
@@ -412,6 +491,39 @@ together.
 3. Weekend days per country (Fri/Sat regions) instead of fixed Sat/Sun.
 
 ## 11. Contract changelog
+
+### 1.2 (2026-11-29, integration of views, review, exports and landing)
+
+- **Store** (`lib/data/store.ts`, both backends): `listSchedules` (one implementation: full
+  rows, oldest first; views and review had each added one), `listReviews`, `submitReview`,
+  `approvedSchedule`, `rotateFeedToken`, `revokeFeed`, `activeFeed`, `resolveFeed`
+  (`FeedBundle`). `ScheduleHeader` is dropped.
+- **Painting lock**: migration `20261129130000_collecting_lock.sql` and the local store
+  refuse availability and homework writes outside `collecting` with `team_locked`
+  (`DbErrorCode`, `ERROR_CODES`, `team.errors.team_locked`); a `changes` review sets the
+  team back to `collecting` in the database (`reviews_reopen`). RLS tests added.
+- **Solve access**: `/api/solve` checks membership of the team in `x-fillmark-team`; the
+  demo team stays open. `SolveErrorResponse.error` gains `forbidden` (403), also in
+  `$defs.SolveErrorResponse`; copy in `solver.forbidden` / `solver.noTeam`.
+- **Waitlist**: migration renamed to `20261129120000_landing_waitlist.sql` (it shared a
+  timestamp with `coverage_overrides`); `WaitlistRow` in `lib/types.ts` and `waitlist` in
+  `database.types.ts`, so the server action uses the typed admin client.
+- **Demo**: one story for every screen (`ensureDemoSchedules`, §5.5); the views seed and the
+  exports round-robin sample are removed. The demo team is read-only (`demo_read_only`).
+- **Components wired**: the review page renders `FairnessReceipt`, `WhatChanged`, `MyShifts`
+  and `ExportMenu`; the schedule page's status banner gets `ExportMenu` (approved only) and
+  real decisions from `listReviews`; the team home renders `MyShifts` directly
+  (`components/team/my-shifts-slot.tsx` and `components/schedule/export-slot.tsx` removed).
+- **Copy**: the generate button reads "Generate v{n+1}" once a version exists
+  (`team.generate.buttonNext`, replacing `buttonAgain`; `GenerateFlow` takes `nextVersion`);
+  the counts strip says "Weekend days", matching the solver's `stats.weekends` (weekend
+  days, not weekends).
+- **Browser payload** (§5.7): shared messages only at the root, `AppMessages` /
+  `AppProviders` in app areas, Latin font subsets, inlined CSS. Mobile Lighthouse on `/`:
+  performance 94-95, accessibility / best practices / SEO 100.
+- **Tests**: `tests/e2e/integration-journey.spec.ts` (the whole product, desktop and
+  mobile), the demo story (`lib/data/demo.test.ts`, smoke), the lock and the demo guard
+  (`lib/data/schedules.test.ts`, RLS), solve access (`app/api/solve/route.test.ts`).
 
 ### 1.1 (2026-11-29, integration of team, solver and painter)
 

@@ -35,6 +35,7 @@ const ERROR_KEY: Partial<Record<ReviewErrorCode, string>> = {
   schedule_closed: "closed",
   not_a_member: "notAMember",
   not_signed_in: "notAMember",
+  demo_read_only: "demo",
 };
 
 /** A check that draws itself. Under reduced motion it just appears. */
