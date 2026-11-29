@@ -1,47 +1,8 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // Runs in local mode (no Supabase): data lives in the server's memory, sign-in is simulated
 // and every code is 123456. Invite links come from the dev outbox (/auth/dev-outbox).
-
-const CODE = "123456";
-
-async function inviteLink(request: APIRequestContext, to: string): Promise<string> {
-  const res = await request.get(`/auth/dev-outbox?to=${encodeURIComponent(to)}`);
-  expect(res.ok()).toBe(true);
-  const entries = (await res.json()) as Array<{ kind: string; url: string }>;
-  const invite = entries.find((e) => e.kind === "invite");
-  expect(invite, `an invite for ${to}`).toBeTruthy();
-  return new URL(invite!.url).pathname;
-}
-
-/** Wizard happy path: returns the team's URL path. Signed in as `ownerEmail` afterwards. */
-async function createTeam(
-  page: Page,
-  opts: { team: string; owner: string; ownerEmail: string; invitees: string },
-): Promise<string> {
-  await page.goto("/new");
-  await expect(page.getByRole("heading", { level: 1, name: "Start a team" })).toBeVisible();
-  await page.getByLabel("Team name").fill(opts.team);
-  await page.getByLabel("Your name").fill(opts.owner);
-  await page.getByLabel("Your email").fill(opts.ownerEmail);
-  await page.getByRole("button", { name: /^Next/ }).click();
-
-  await expect(page.getByRole("heading", { name: /Which year/ })).toBeVisible();
-  await page.getByRole("button", { name: /^Next/ }).click();
-
-  await expect(page.getByRole("heading", { name: /Who's on the team/ })).toBeVisible();
-  await page.getByLabel("Teammates", { exact: true }).fill(opts.invitees);
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(page.getByTestId("invitee-chips").getByRole("listitem")).toHaveCount(2);
-
-  await page.getByRole("button", { name: "Create team & send invites" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Digit 1" }).click();
-  await page.keyboard.type(CODE);
-
-  await expect(page).toHaveURL(/\/t\/[0-9a-f-]{36}$/);
-  return new URL(page.url()).pathname;
-}
+import { CODE, createTeam, inviteLink } from "./helpers";
 
 test("create a team, invite two people, join, set a rule and generate", async ({
   browser,
@@ -92,13 +53,6 @@ test("create a team, invite two people, join, set a rule and generate", async ({
     page.getByTestId("rule-S1").getByRole("spinbutton", { name: "Days in a row" }),
   ).toHaveValue("2");
 
-  // The stub solver is a greedy round-robin that can't promise hard fairness bands, so
-  // switch those off to get a reviewable schedule.
-  for (const id of ["F1", "F2", "F3"]) {
-    await page.getByTestId(`rule-${id}`).getByRole("switch", { name: /^Turn/ }).click();
-  }
-  await expect(page.getByTestId("save-state")).toContainText("All changes saved");
-
   // 4. Generate early (nobody has pressed "Homework done"): confirm, wait, land on the schedule.
   await page.goto(teamUrl);
   await expect(page.getByTestId("status-Ben")).toHaveText(/Still painting/);
@@ -120,8 +74,11 @@ test("too few people: conflict cards offer a one-click fix, then it generates", 
     invitees: `Omar <omar-${run}@example.com>; Priya <priya-${run}@example.com>`,
   });
 
-  // Ask for four people a day on a three-person team.
+  // Ask for four people a day on a three-person team. S1 (one day in a row) goes off first:
+  // with it, even three a day can't hold, and the precheck would rightly say so.
   await page.goto(`${teamUrl}/rules`);
+  await page.getByTestId("rule-S1").getByRole("switch", { name: /^Turn/ }).click();
+  await expect(page.getByTestId("save-state")).toContainText("All changes saved");
   const people = page.getByTestId("rule-C1").getByRole("spinbutton", { name: /Weekdays|Number/ });
   await people.first().fill("4");
   await expect(page.getByTestId("save-state")).toContainText("All changes saved");
