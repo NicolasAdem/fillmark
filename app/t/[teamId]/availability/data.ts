@@ -1,14 +1,15 @@
 /**
  * Everything the year painter needs for one person, loaded on the server.
- * Demo mode (`/t/demo`) reads the Dream Team fixture and computes holidays locally.
+ * Demo mode (`/t/demo`) reads the Dream Team fixture and computes holidays locally; real
+ * teams load through lib/data (Supabase or the in-memory local store).
  */
 import "server-only";
 import type { Holiday, Marks } from "@/components/painter/types";
 import { getTeamShell, type MemberSummary } from "@/lib/data/team";
 import { dreamTeamRows } from "@/lib/fixtures/dream-team";
 import { getPublicHolidays } from "@/lib/holidays";
-import { defaultParams, normalizeParams } from "@/lib/rules/registry";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { normalizeParams } from "@/lib/rules/registry";
+import { getStore } from "@/lib/data/store";
 import type { AvailabilityState, ISODate, TeamRow } from "@/lib/types";
 
 export interface PainterData {
@@ -72,33 +73,21 @@ export async function loadPainterData(
   const others = members
     .filter((m) => m.id !== me?.id)
     .map((m) => ({ id: m.id, name: m.name, submitted: !!m.submitted_at }));
-  const supabase = await createSupabaseServerClient();
-  const [holidaysRes, marksRes, a3Res] = await Promise.all([
-    supabase
-      .from("holidays")
-      .select("date, name")
-      .eq("team_id", team.id)
-      .eq("enabled", true)
-      .order("date"),
-    me
-      ? supabase.from("availability").select("date, state").eq("member_id", me.id)
-      : Promise.resolve({ data: [] as Array<{ date: string; state: AvailabilityState }> }),
-    supabase
-      .from("rule_instances")
-      .select("params")
-      .eq("team_id", team.id)
-      .eq("template_id", "A3")
-      .maybeSingle(),
+  // Through the team data layer: Supabase (RLS) or the in-memory local store alike.
+  const store = getStore(team.id);
+  const [holidays, availability, rules] = await Promise.all([
+    store.listHolidays(team.id),
+    me ? store.listAvailability(team.id) : Promise.resolve([]),
+    store.listRules(team.id),
   ]);
+  const a3 = rules.find((r) => r.template_id === "A3");
   return {
     team,
     me,
     others,
-    marks: toMarks(marksRes.data ?? []),
-    holidays: (holidaysRes.data ?? []).map((h) => ({ date: h.date, name: h.name })),
-    preferNotCap: a3Res.data
-      ? normalizeParams("A3", a3Res.data.params).maxPerMonth
-      : defaultParams("A3").maxPerMonth,
+    marks: toMarks(availability.filter((r) => r.member_id === me?.id)),
+    holidays: holidays.filter((h) => h.enabled).map((h) => ({ date: h.date, name: h.name })),
+    preferNotCap: normalizeParams("A3", a3?.params).maxPerMonth,
     locked: team.status !== "collecting",
     demo: false,
   };

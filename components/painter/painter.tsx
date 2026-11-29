@@ -24,7 +24,7 @@ import {
   demoWriter,
   localDrafts,
   submitHomeworkRemote,
-  supabaseWriter,
+  serverWriter,
 } from "./persistence";
 import { initPainterState, type PainterConfig, painterReducer, summarize } from "./state";
 import { InlineNote, SaveIndicator, SummaryBar } from "./summary-bar";
@@ -154,7 +154,7 @@ export function Painter(props: PainterProps) {
   React.useEffect(() => {
     if (locked) return;
     const engine = new SyncEngine({
-      writer: demo ? demoWriter : supabaseWriter(me.id),
+      writer: demo ? demoWriter : serverWriter(props.teamId, me.id),
       synced: (demo ? demoStore.get(me.id)?.marks : null) ?? props.initialMarks,
       onStatus: (status, info) => setSave({ status, ...info }),
       onPending: demo ? undefined : (m) => localDrafts.saveUnsynced(me.id, m),
@@ -342,7 +342,7 @@ export function Painter(props: PainterProps) {
     setSubmitting(true);
     try {
       await engineRef.current?.flush();
-      const at = demo ? new Date().toISOString() : await submitHomeworkRemote(me.id);
+      const at = demo ? new Date().toISOString() : await submitHomeworkRemote(props.teamId, me.id);
       setSubmittedAt(at);
       if (demo) demoStore.set(me.id, { submittedAt: at });
       setBurst((b) => b + 1);

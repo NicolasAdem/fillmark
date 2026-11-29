@@ -2,47 +2,42 @@
 
 /**
  * Where the painter's work goes.
- * - Real teams: Supabase `availability` (only non-Available days are stored) and
- *   `members.submitted_at`, both through the browser client (RLS: own rows only).
+ * - Real teams: the team data layer (lib/data) via server actions, so Supabase and the
+ *   in-memory local store behave the same. Only non-Available days are stored; "Homework
+ *   done" sets members.submitted_at. Each save also nudges "last active" (debounced).
  * - /t/demo: memory only, kept per member for the life of the tab so moving between pages
  *   keeps your paint.
  * Chips (applied patterns) are session conveniences: localStorage, never the database.
  */
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  saveAvailabilityAction,
+  submitHomeworkAction,
+} from "@/app/t/[teamId]/availability/actions";
 import type { Timestamp, UUID } from "@/lib/types";
 import { safeStorage } from "./hooks";
 import type { MarksWriter } from "./sync";
 import type { AppliedPattern, Marks } from "./types";
 
-export function supabaseWriter(memberId: UUID): MarksWriter {
+export class PersistError extends Error {
+  constructor(public readonly code: string) {
+    super(code);
+    this.name = "PersistError";
+  }
+}
+
+export function serverWriter(teamId: string, memberId: UUID): MarksWriter {
   return {
     async write(diff) {
-      const supabase = createSupabaseBrowserClient();
-      if (diff.upserts.length) {
-        const { error } = await supabase.from("availability").upsert(
-          diff.upserts.map((u) => ({ member_id: memberId, date: u.date, state: u.state })),
-          { onConflict: "member_id,date" },
-        );
-        if (error) throw error;
-      }
-      if (diff.deletes.length) {
-        const { error } = await supabase
-          .from("availability")
-          .delete()
-          .eq("member_id", memberId)
-          .in("date", diff.deletes);
-        if (error) throw error;
-      }
+      const res = await saveAvailabilityAction({ teamId, memberId, diff });
+      if (!res.ok) throw new PersistError(res.error);
     },
   };
 }
 
-export async function submitHomeworkRemote(memberId: UUID): Promise<Timestamp> {
-  const at = new Date().toISOString();
-  const supabase = createSupabaseBrowserClient();
-  const { error } = await supabase.from("members").update({ submitted_at: at }).eq("id", memberId);
-  if (error) throw error;
-  return at;
+export async function submitHomeworkRemote(teamId: string, memberId: UUID): Promise<Timestamp> {
+  const res = await submitHomeworkAction({ teamId, memberId, done: true });
+  if (!res.ok || !res.data.submittedAt) throw new PersistError(res.ok ? "unknown" : res.error);
+  return res.data.submittedAt;
 }
 
 /* Demo: in-memory, per tab ---------------------------------------------------- */
