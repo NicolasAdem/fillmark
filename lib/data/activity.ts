@@ -12,6 +12,7 @@ export type ActivityChange =
   | { type: "enabled"; templateId: RuleTemplateId; enabled: boolean }
   | { type: "hard"; templateId: RuleTemplateId; hard: boolean }
   | { type: "coverage"; kind: "weekday" | "weekend" | "holiday"; value: number }
+  | { type: "override"; date: ISODate; required: number | null }
   | { type: "teamRenamed"; name: string }
   | { type: "holiday"; change: "on" | "off" | "added" | "removed"; date: ISODate; name: string }
   | {
@@ -124,6 +125,20 @@ export function describeActivity(
           name: String(r.name ?? ""),
         },
       ];
+    }
+    case "coverage.added":
+    case "coverage.updated":
+    case "coverage.removed": {
+      const r = isObj(d.row) ? d.row : {};
+      const date = String(d.key ?? r.date ?? "");
+      if (row.action === "coverage.removed") return [{ type: "override", date, required: null }];
+      const to =
+        row.action === "coverage.added"
+          ? r.required
+          : isObj(changed.required)
+            ? changed.required.to
+            : undefined;
+      return typeof to === "number" ? [{ type: "override", date, required: to }] : [];
     }
     case "member.invited":
     case "member.joined":

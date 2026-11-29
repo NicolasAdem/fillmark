@@ -53,13 +53,22 @@ export function buildGenerateRequest(snapshot: GenerateSnapshot, today: ISODate)
     availability: snapshot.availability,
     holidays: snapshot.holidays,
     rules: snapshot.rules,
+    coverageOverrides: snapshot.coverageOverrides,
     ...(hasPrevious && keep ? { previous: previous.assignments } : {}),
     ...(lockedUntil && hasPrevious && keep ? { lockedUntil } : {}),
   });
 }
 
-/** The columns of a new `schedules` row (version and status are the database's business). */
-export function toScheduleRecord(req: SolveRequest, res: SolveResponse): NewSchedule {
+/**
+ * The columns of a new `schedules` row (version and status are the database's business).
+ * Coverage is frozen from the team's numbers and overrides, not recovered from `days`.
+ */
+export function toScheduleRecord(
+  req: SolveRequest,
+  res: SolveResponse,
+  source?: Pick<GenerateSnapshot, "team" | "coverageOverrides">,
+): NewSchedule {
+  const overrides = source?.coverageOverrides.map((o) => ({ date: o.date, required: o.required }));
   return {
     assignments: res.assignments,
     stats: res.stats,
@@ -67,7 +76,14 @@ export function toScheduleRecord(req: SolveRequest, res: SolveResponse): NewSche
     conflicts: res.conflicts,
     rules_snapshot: {
       rules: req.rules,
-      coverage: coverageOf(req),
+      coverage: source
+        ? {
+            weekday: source.team.coverage_weekday,
+            weekend: source.team.coverage_weekend,
+            holiday: source.team.coverage_holiday,
+          }
+        : coverageOf(req),
+      ...(overrides?.length ? { coverageOverrides: overrides } : {}),
       holidays: req.days
         .filter((d) => d.holidayName)
         .map((d) => ({ date: d.date, name: d.holidayName! })),

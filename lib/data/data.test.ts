@@ -20,6 +20,7 @@ const snapshot = {
   availability: rows.availability,
   holidays,
   rules: rows.rules,
+  coverageOverrides: [] as Array<{ team_id: string; date: string; required: number }>,
   previous: null,
   meId: null,
 };
@@ -65,6 +66,22 @@ describe("buildGenerateRequest", () => {
     expect(day("2027-01-04").required).toBe(1);
     expect(req.members.every((m) => m.fte === 1)).toBe(true);
   });
+  it("uses per-date coverage overrides over the team's numbers", () => {
+    const req = buildGenerateRequest(
+      {
+        ...snapshot,
+        coverageOverrides: [
+          { team_id: rows.team.id, date: "2027-12-25", required: 0 },
+          { team_id: rows.team.id, date: "2027-01-04", required: 2 },
+        ],
+      },
+      "2026-11-29",
+    );
+    const day = (d: string) => req.days.find((x) => x.date === d)!;
+    expect(day("2027-12-25")).toMatchObject({ required: 0, holidayName: "Christmas Day" });
+    expect(day("2027-01-04").required).toBe(2);
+    expect(day("2027-01-05").required).toBe(1);
+  });
   it("sends only enabled rules", () => {
     const rules = rows.rules.map((r) => (r.template_id === "F2" ? { ...r, enabled: false } : r));
     const req = buildGenerateRequest({ ...snapshot, rules }, "2026-11-29");
@@ -89,6 +106,7 @@ describe("buildGenerateRequest", () => {
   });
   it("matches buildSolveRequest for the same rows", () => {
     const { previous: _previous, meId: _meId, ...input } = snapshot;
+    expect(input.coverageOverrides).toEqual([]);
     expect(buildGenerateRequest(snapshot, "2026-11-29")).toEqual(buildSolveRequest(input));
   });
 });
@@ -132,7 +150,7 @@ describe("conflict fixes", () => {
     ]);
     expect(
       planPatch({ kind: "coverage", dates: ["2027-12-25", "2027-01-04"], required: 2 }, ctx),
-    ).toEqual([{ op: "coverage", update: { coverage_holiday: 2, coverage_weekday: 2 } }]);
+    ).toEqual([{ op: "override", dates: ["2027-12-25", "2027-01-04"], required: 2 }]);
     const c1 = ctx.rules.find((r) => r.template_id === "C1")!;
     expect(planPatch({ kind: "rule", ruleId: c1.id, params: { weekday: 3 } }, ctx)).toEqual([
       { op: "coverage", update: { coverage_weekday: 3 } },
@@ -250,5 +268,18 @@ describe("activity", () => {
         seedUntil: Date.parse("2027-01-01T10:01:00Z"),
       }),
     ).toEqual([]);
+  });
+  it("describes coverage overrides (v1.1)", () => {
+    expect(
+      describeActivity(row("coverage.added", { row: { date: "2027-12-31", required: 0 } })),
+    ).toEqual([{ type: "override", date: "2027-12-31", required: 0 }]);
+    expect(
+      describeActivity(
+        row("coverage.updated", { key: "2027-12-31", changed: { required: { from: 0, to: 2 } } }),
+      ),
+    ).toEqual([{ type: "override", date: "2027-12-31", required: 2 }]);
+    expect(
+      describeActivity(row("coverage.removed", { row: { date: "2027-12-31", required: 2 } })),
+    ).toEqual([{ type: "override", date: "2027-12-31", required: null }]);
   });
 });

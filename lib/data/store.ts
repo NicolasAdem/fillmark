@@ -10,6 +10,7 @@ import { DEMO_TEAM_ID } from "@/lib/fixtures/dream-team";
 import type {
   ActivityRow,
   AvailabilityRow,
+  CoverageOverrideRow,
   HolidayRow,
   PersonColor,
   RuleInstanceRow,
@@ -20,6 +21,7 @@ import type {
 import { localStore } from "./store-local";
 import { supabaseStore } from "./store-supabase";
 import type {
+  AvailabilityDiff,
   CreateTeamInput,
   InvitePreview,
   MemberSummary,
@@ -67,14 +69,25 @@ export interface Store {
   setHolidayEnabled(teamId: string, date: string, enabled: boolean): Promise<void>;
   removeHoliday(teamId: string, date: string): Promise<void>;
 
+  /** Per-date "people needed" overrides (v1.1), sorted by date. */
+  listCoverageOverrides(teamId: string): Promise<CoverageOverrideRow[]>;
+  /** Pin these dates to `required` people, or drop their overrides with `null`. Logged. */
+  setCoverageOverrides(teamId: string, dates: string[], required: number | null): Promise<void>;
+
   listAvailability(teamId: string): Promise<AvailabilityRow[]>;
-  /** Paint (or clear, with "A") days for one member. */
+  /** Paint (or clear, with "A") days for one member. Only the person themselves. */
   paint(memberId: string, dates: string[], state: AvailabilityRow["state"] | "A"): Promise<void>;
+  /** Write a painter diff for one member in one go. Only the person themselves. */
+  saveAvailability(memberId: string, diff: AvailabilityDiff): Promise<void>;
+  /** "Homework done" (a timestamp) or undo it (null). Only the person themselves. */
+  setSubmitted(memberId: string, at: string | null): Promise<void>;
 
   latestSchedule(teamId: string, opts?: { reviewableOnly?: boolean }): Promise<ScheduleRow | null>;
   insertSchedule(teamId: string, row: NewSchedule): Promise<ScheduleRow>;
 
   listActivity(teamId: string, limit?: number): Promise<ActivityRow[]>;
+  /** Newest activity row with this action (by this member, when given). */
+  lastActivity(teamId: string, action: string, memberId?: string): Promise<ActivityRow | null>;
   logActivity(teamId: string, action: string, details: Record<string, unknown>): Promise<void>;
 }
 

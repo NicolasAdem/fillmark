@@ -20,6 +20,7 @@ import { buildSolveRequest } from "@/lib/solve-request";
 import type {
   ActivityRow,
   AvailabilityRow,
+  CoverageOverrideRow,
   ISOWeekday,
   RuleInstanceRow,
   RuleTemplateId,
@@ -49,6 +50,7 @@ export interface RulesEditorProps {
   rules: RuleInstanceRow[];
   holidays: HolidayItem[];
   availability: AvailabilityRow[];
+  coverageOverrides: CoverageOverrideRow[];
   activity: ActivityRow[];
 }
 
@@ -207,9 +209,10 @@ export function RulesEditor(props: RulesEditorProps) {
       availability,
       holidays,
       rules: Object.values(rules),
+      coverageOverrides: props.coverageOverrides,
     });
     return cardsFromIssues(safePrecheck(req), req);
-  }, [team.year, coverage, members, availability, holidays, rules]);
+  }, [team.year, coverage, members, availability, holidays, rules, props.coverageOverrides]);
 
   const message = useConflictMessage(team.country);
   const issueTexts = React.useMemo(() => {
@@ -238,6 +241,7 @@ export function RulesEditor(props: RulesEditorProps) {
       "enabled",
       "hard",
       "coverage",
+      "override",
       "teamRenamed",
       "holiday",
     ]).filter((l) => !(l.change.type === "param" && l.change.templateId === "C1"));

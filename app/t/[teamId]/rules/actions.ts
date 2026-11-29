@@ -5,7 +5,7 @@ import { saveCoverage } from "@/lib/data/coverage";
 import { DbError, fail, type ActionResult } from "@/lib/data/result";
 import { sanitizeParams } from "@/lib/data/rule-params";
 import { getStore } from "@/lib/data/store";
-import { isRuleTemplateId, RULE_TEMPLATES } from "@/lib/rules/registry";
+import { canChooseHardness, isRuleTemplateId, RULE_TEMPLATES } from "@/lib/rules/registry";
 import { isISODate } from "@/lib/data/iso";
 import type { ActivityRow, RuleInstanceRow } from "@/lib/types";
 
@@ -48,8 +48,8 @@ export async function saveRuleAction(input: {
       );
     }
     if (typeof input.enabled === "boolean" && !template.alwaysOn) patch.enabled = input.enabled;
-    // Only "band + soft" rules have a Strict / Ideally switch; the rest are fixed.
-    if (typeof input.hard === "boolean" && template.hardness === "band+soft") {
+    // Only rules with a Strict / Ideally choice may flip; the rest are fixed.
+    if (typeof input.hard === "boolean" && canChooseHardness(template)) {
       patch.hard = input.hard;
     }
 

@@ -48,9 +48,10 @@ export default async function RulesPage({ params }: { params: Promise<{ teamId: 
     rules = await store.listRules(teamId);
   }
 
-  const [holidays, availability, activity] = await Promise.all([
+  const [holidays, availability, coverageOverrides, activity] = await Promise.all([
     store.listHolidays(teamId),
     store.listAvailability(teamId),
+    store.listCoverageOverrides(teamId),
     store.listActivity(teamId, 80),
   ]);
 
@@ -78,6 +79,7 @@ export default async function RulesPage({ params }: { params: Promise<{ teamId: 
         members={members}
         rules={rules}
         holidays={items}
+        coverageOverrides={coverageOverrides}
         availability={availability}
         activity={activity}
       />

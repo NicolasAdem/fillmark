@@ -12,6 +12,7 @@ import { hashToken, newToken } from "@/lib/tokens";
 import type {
   ActivityRow,
   AvailabilityRow,
+  CoverageOverrideRow,
   HolidayRow,
   MemberRow,
   RuleInstanceRow,
@@ -30,6 +31,7 @@ interface LocalDb {
   members: Map<string, MemberRow>;
   availability: AvailabilityRow[];
   holidays: HolidayRow[];
+  coverageOverrides: CoverageOverrideRow[];
   rules: RuleInstanceRow[];
   schedules: ScheduleRow[];
   activity: ActivityRow[];
@@ -46,6 +48,7 @@ function db(): LocalDb {
       members: new Map(),
       availability: [],
       holidays: [],
+      coverageOverrides: [],
       rules: [],
       schedules: [],
       activity: [],
@@ -120,6 +123,15 @@ async function requireMember(d: LocalDb, teamId: string) {
   const actor = await me(d, teamId);
   if (!actor) throw new DbError("not_a_member");
   return actor;
+}
+
+/** Same rule as RLS: you only write your own availability and homework. */
+async function requireSelf(d: LocalDb, memberId: string) {
+  const m = d.members.get(memberId);
+  if (!m) throw new DbError("not_a_member");
+  const actor = await requireMember(d, m.team_id);
+  if (actor.id !== memberId) throw new DbError("not_a_member");
+  return m;
 }
 
 export function localStore(): Store {
@@ -360,12 +372,67 @@ export function localStore(): Store {
       return db().availability.filter((a) => ids.has(a.member_id));
     },
 
+    async listCoverageOverrides(teamId) {
+      return db()
+        .coverageOverrides.filter((o) => o.team_id === teamId)
+        .sort((a, b) => a.date.localeCompare(b.date));
+    },
+
+    async setCoverageOverrides(teamId, dates, required) {
+      const d = db();
+      await requireMember(d, teamId);
+      for (const date of new Set(dates)) {
+        const i = d.coverageOverrides.findIndex((o) => o.team_id === teamId && o.date === date);
+        const current = d.coverageOverrides[i];
+        if (required === null) {
+          if (!current) continue;
+          d.coverageOverrides.splice(i, 1);
+          await log(d, teamId, "coverage.removed", { row: current });
+        } else if (current) {
+          if (current.required === required) continue;
+          d.coverageOverrides[i] = { ...current, required };
+          await log(d, teamId, "coverage.updated", {
+            key: date,
+            changed: { required: { from: current.required, to: required } },
+          });
+        } else {
+          const row = { team_id: teamId, date, required };
+          d.coverageOverrides.push(row);
+          await log(d, teamId, "coverage.added", { row });
+        }
+      }
+    },
+
     async paint(memberId, dates, state) {
       const d = db();
+      await requireSelf(d, memberId);
       const set = new Set(dates);
       d.availability = d.availability.filter((a) => !(a.member_id === memberId && set.has(a.date)));
       if (state !== "A")
         for (const date of set) d.availability.push({ member_id: memberId, date, state });
+    },
+
+    async saveAvailability(memberId, diff) {
+      const d = db();
+      await requireSelf(d, memberId);
+      const touched = new Set([...diff.deletes, ...diff.upserts.map((u) => u.date)]);
+      d.availability = d.availability.filter(
+        (a) => !(a.member_id === memberId && touched.has(a.date)),
+      );
+      for (const u of diff.upserts) {
+        d.availability.push({ member_id: memberId, date: u.date, state: u.state });
+      }
+    },
+
+    async setSubmitted(memberId, at) {
+      const d = db();
+      const m = await requireSelf(d, memberId);
+      if (m.submitted_at === at) return;
+      d.members.set(memberId, { ...m, submitted_at: at });
+      // Mirrors the members trigger in the init migration.
+      await log(d, m.team_id, at ? "member.submitted" : "member.unsubmitted", {
+        member_id: memberId,
+      });
     },
 
     async latestSchedule(teamId, opts) {
@@ -402,6 +469,16 @@ export function localStore(): Store {
         .activity.filter((a) => a.team_id === teamId)
         .sort((a, b) => b.id - a.id)
         .slice(0, limit);
+    },
+
+    async lastActivity(teamId, action, memberId) {
+      let best: ActivityRow | null = null;
+      for (const a of db().activity) {
+        if (a.team_id !== teamId || a.action !== action) continue;
+        if (memberId !== undefined && a.member_id !== memberId) continue;
+        if (!best || a.id > best.id) best = a;
+      }
+      return best;
     },
 
     async logActivity(teamId, action, details) {

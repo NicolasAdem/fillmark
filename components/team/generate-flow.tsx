@@ -25,7 +25,8 @@ import { buildGenerateRequest, isReviewable, toScheduleRecord } from "@/lib/data
 import { blocking, safePrecheck } from "@/lib/data/precheck";
 import { unfinished } from "@/lib/data/progress";
 import type { MemberSummary } from "@/lib/data/types";
-import { requestSolve } from "@/lib/solve-client";
+import { requestSolve, SolveError } from "@/lib/solve-client";
+import type { SolveRequest, SolveResponse } from "@/lib/types";
 import { ConflictCards } from "./conflict-cards";
 import { GeneratingOverlay, STAGES } from "./generating-overlay";
 
@@ -46,6 +47,20 @@ type Phase =
   | { name: "solving" };
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * One solve per team per few seconds (the route says how long with 429 rate_limited).
+ * Applying a fix re-runs straight away, so wait out the window once instead of failing.
+ */
+async function solveWithRetry(req: SolveRequest, teamId: string): Promise<SolveResponse> {
+  try {
+    return await requestSolve(req, { teamId });
+  } catch (err) {
+    if (!(err instanceof SolveError) || err.body.error !== "rate_limited") throw err;
+    await wait(Math.min(err.body.retryAfterMs ?? 5_000, 20_000) + 250);
+    return requestSolve(req, { teamId });
+  }
+}
 
 export function GenerateFlow({
   teamId,
@@ -112,8 +127,11 @@ export function GenerateFlow({
     setStage(0);
     setPhase({ name: "solving" });
     try {
-      const [res] = await Promise.all([requestSolve(req), wait(MIN_GENERATE_MS)]);
-      const saved = await saveScheduleAction({ teamId, record: toScheduleRecord(req, res) });
+      const [res] = await Promise.all([solveWithRetry(req, teamId), wait(MIN_GENERATE_MS)]);
+      const saved = await saveScheduleAction({
+        teamId,
+        record: toScheduleRecord(req, res, snapshot),
+      });
       if (!saved.ok) throw new Error(saved.error);
       if (isReviewable(res.status) && saved.data.reviewable) {
         toast.success(t("ready", { version: saved.data.version }));

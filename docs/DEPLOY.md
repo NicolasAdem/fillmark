@@ -25,7 +25,7 @@ jobs. Resend sends email.
    ```
    Or paste each file into Dashboard → SQL Editor and run it.
 2. **Auth → Providers → Email:** enable Email, **disable** "Confirm email" (OTP sign-in
-   confirms by itself), set **Email OTP length = 6**, OTP expiry 3600 s.
+   confirms by itself), set **Email OTP length = 6**, OTP expiry 900 s (15-minute links and codes).
 3. **Auth → URL Configuration:** Site URL `https://fillmark.ai`; add redirect URLs
    `https://fillmark.ai/**` (and your Hostinger temporary domain while testing).
 4. **Auth → Email Templates:** for both **Magic Link** and **Confirm signup**, set the subject

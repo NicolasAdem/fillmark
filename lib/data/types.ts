@@ -5,7 +5,10 @@
 import type {
   ActivityRow,
   AvailabilityRow,
+  AvailabilityState,
+  CoverageOverrideRow,
   HolidayRow,
+  ISODate,
   MemberRow,
   PersonColor,
   RuleInstanceRow,
@@ -56,6 +59,12 @@ export interface RulePatch {
   hard?: boolean;
 }
 
+/** One person's painted changes: states to write, and dates back to Available (deleted). */
+export interface AvailabilityDiff {
+  upserts: Array<{ date: ISODate; state: AvailabilityState }>;
+  deletes: ISODate[];
+}
+
 export interface NewSchedule {
   assignments: ScheduleRow["assignments"];
   stats: ScheduleRow["stats"];
@@ -71,10 +80,11 @@ export interface GenerateSnapshot {
   availability: AvailabilityRow[];
   holidays: HolidayRow[];
   rules: RuleInstanceRow[];
+  coverageOverrides: CoverageOverrideRow[];
   /** Latest reviewable schedule (for ST1), if any. */
   previous: { id: string; version: number; assignments: ScheduleRow["assignments"] } | null;
   /** The signed-in person's member id (null in demo mode when signed out). */
   meId: string | null;
 }
 
-export type { ActivityRow, HolidayRow, RuleTemplateId };
+export type { ActivityRow, CoverageOverrideRow, HolidayRow, RuleTemplateId };

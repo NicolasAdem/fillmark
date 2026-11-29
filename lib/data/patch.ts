@@ -22,7 +22,10 @@ export type PatchOp =
       templateId: RuleTemplateId;
       update: { params?: RuleInstanceRow["params"]; enabled?: boolean; hard?: boolean };
     }
+  /** Team-wide numbers per kind of day (teams.coverage_*), from the C1 rule. */
   | { op: "coverage"; update: Partial<Pick<TeamRow, `coverage_${DayCategory}`>> }
+  /** Specific dates (coverage_overrides, v1.1), from a `coverage` patch. */
+  | { op: "override"; dates: ISODate[]; required: number }
   | { op: "holiday"; date: ISODate; enabled: boolean }
   | { op: "availability"; memberId: UUID; dates: ISODate[]; state: "A" | "U" | "PW" | "PN" };
 
@@ -78,15 +81,12 @@ export function planPatch(patch: ConflictPatch, ctx: PatchContext): PatchOp[] {
         ? [{ op: "rule", ruleId: rule.id, templateId: rule.template_id, update }]
         : [];
     }
-    case "coverage": {
-      // Coverage is stored per kind of day (teams.coverage_*), so a fix on specific dates
-      // applies to the kind(s) of day they are.
-      const update: Extract<PatchOp, { op: "coverage" }>["update"] = {};
-      for (const date of patch.dates) {
-        update[`coverage_${categoryOf(date, ctx.holidays)}`] = patch.required;
-      }
-      return Object.keys(update).length ? [{ op: "coverage", update }] : [];
-    }
+    case "coverage":
+      // v1.1: a fix on specific dates pins exactly those dates (coverage_overrides). To
+      // change a whole kind of day, the fix is a C1 rule patch instead (see above).
+      return patch.dates.length
+        ? [{ op: "override", dates: [...new Set(patch.dates)], required: patch.required }]
+        : [];
     case "holiday":
       return [{ op: "holiday", date: patch.date, enabled: patch.enabled }];
     case "availability":

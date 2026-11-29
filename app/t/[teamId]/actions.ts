@@ -72,14 +72,16 @@ export async function prepareGenerateAction(
 ): Promise<ActionResult<GenerateSnapshot>> {
   try {
     const { store, me } = await actor(teamId);
-    const [team, members, availability, holidays, rules, previous] = await Promise.all([
-      store.getTeam(teamId),
-      store.listMembers(teamId),
-      store.listAvailability(teamId),
-      store.listHolidays(teamId),
-      store.listRules(teamId),
-      store.latestSchedule(teamId, { reviewableOnly: true }),
-    ]);
+    const [team, members, availability, holidays, rules, coverageOverrides, previous] =
+      await Promise.all([
+        store.getTeam(teamId),
+        store.listMembers(teamId),
+        store.listAvailability(teamId),
+        store.listHolidays(teamId),
+        store.listRules(teamId),
+        store.listCoverageOverrides(teamId),
+        store.latestSchedule(teamId, { reviewableOnly: true }),
+      ]);
     if (!team) return { ok: false, error: "not_a_member" };
     return {
       ok: true,
@@ -89,6 +91,7 @@ export async function prepareGenerateAction(
         availability,
         holidays,
         rules,
+        coverageOverrides,
         previous: previous
           ? { id: previous.id, version: previous.version, assignments: previous.assignments }
           : null,
@@ -142,6 +145,9 @@ export async function applyPatchAction(input: {
           break;
         case "coverage":
           await saveCoverage(store, input.teamId, op.update);
+          break;
+        case "override":
+          await store.setCoverageOverrides(input.teamId, op.dates, op.required);
           break;
         case "holiday":
           await store.setHolidayEnabled(input.teamId, op.date, op.enabled);

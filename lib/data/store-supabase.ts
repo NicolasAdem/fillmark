@@ -235,6 +235,62 @@ export function supabaseStore(): Store {
       return out;
     },
 
+    async listCoverageOverrides(teamId) {
+      const res = await (
+        await sb()
+      )
+        .from("coverage_overrides")
+        .select("*")
+        .eq("team_id", teamId)
+        .order("date");
+      return list(res);
+    },
+
+    async setCoverageOverrides(teamId, dates, required) {
+      const unique = [...new Set(dates)];
+      if (!unique.length) return;
+      const client = await sb();
+      if (required === null) {
+        done(
+          await client.from("coverage_overrides").delete().eq("team_id", teamId).in("date", unique),
+        );
+        return;
+      }
+      // The table's trigger writes one activity row per date that actually changed.
+      done(
+        await client.from("coverage_overrides").upsert(
+          unique.map((date) => ({ team_id: teamId, date, required })),
+          { onConflict: "team_id,date" },
+        ),
+      );
+    },
+
+    async saveAvailability(memberId, diff) {
+      const client = await sb();
+      if (diff.upserts.length) {
+        done(
+          await client.from("availability").upsert(
+            diff.upserts.map((u) => ({ member_id: memberId, date: u.date, state: u.state })),
+            { onConflict: "member_id,date" },
+          ),
+        );
+      }
+      if (diff.deletes.length) {
+        done(
+          await client
+            .from("availability")
+            .delete()
+            .eq("member_id", memberId)
+            .in("date", diff.deletes),
+        );
+      }
+    },
+
+    async setSubmitted(memberId, at) {
+      // RLS + guard_member_update: only the person themselves (else `not_your_homework`).
+      done(await (await sb()).from("members").update({ submitted_at: at }).eq("id", memberId));
+    },
+
     async paint(memberId, dates, state) {
       const client = await sb();
       done(await client.from("availability").delete().eq("member_id", memberId).in("date", dates));
@@ -287,6 +343,17 @@ export function supabaseStore(): Store {
         .order("id", { ascending: false })
         .limit(limit);
       return list(res);
+    },
+
+    async lastActivity(teamId, action, memberId) {
+      let query = (await sb())
+        .from("activity")
+        .select("*")
+        .eq("team_id", teamId)
+        .eq("action", action);
+      if (memberId !== undefined) query = query.eq("member_id", memberId);
+      const rows = list(await query.order("id", { ascending: false }).limit(1));
+      return rows[0] ?? null;
     },
 
     async logActivity(teamId, action, details) {

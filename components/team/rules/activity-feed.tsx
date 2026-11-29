@@ -38,6 +38,12 @@ export function useActivitySentence() {
           return t("hard", { name, rule: ruleName(c.templateId), strict: c.hard ? "yes" : "no" });
         case "coverage":
           return t("coverage", { name, kind: t(`kinds.${c.kind}`), value: c.value });
+        case "override": {
+          const date = c.date ? format.dateTime(new Date(`${c.date}T00:00:00Z`), "short") : "";
+          return c.required === null
+            ? t("overrideRemoved", { name, date })
+            : t("override", { name, date, value: c.required });
+        }
         case "teamRenamed":
           return t("teamRenamed", { name, team: c.name });
         case "holiday":

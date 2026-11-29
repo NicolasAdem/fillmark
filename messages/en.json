@@ -534,6 +534,8 @@
       "enabled": "{name} turned {rule} {on, select, yes {on} other {off}}",
       "hard": "{name} made {rule} {strict, select, yes {strict} other {“ideally”}}",
       "coverage": "{name} set people needed on {kind} to {value}",
+      "override": "{name} asked for {value, plural, =0 {nobody} one {# person} other {# people}} on {date}",
+      "overrideRemoved": "{name} put {date} back to the usual number of people",
       "kinds": {
         "weekday": "weekdays",
         "weekend": "weekend days",
@@ -696,7 +698,7 @@
       "subject": "Your Fillmark code: {code}",
       "preview": "Your sign-in code is {code}.",
       "heading": "Here's your code",
-      "body": "Type this code where you left off, or use the button. It works once and expires in an hour.",
+      "body": "Type this code where you left off, or use the button. It works once and expires in 15 minutes.",
       "cta": "Sign in to Fillmark"
     },
     "invite": {

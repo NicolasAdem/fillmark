@@ -6,10 +6,10 @@ import * as React from "react";
 import { Chip } from "@/components/ui/chip";
 import { RuleIcon } from "@/components/ui/rule-icon";
 import { Toggle } from "@/components/ui/toggle";
-import type { Hardness, RuleTemplate } from "@/lib/rules/registry";
+import { canChooseHardness, type Hardness, type RuleTemplate } from "@/lib/rules/registry";
 import { cn } from "@/lib/utils";
 
-/** Strict / Ideally. Only "band + soft" rules can flip; the others show their fixed side. */
+/** Strict / Ideally. Rules with a choice ("band+soft", "either") flip; the others show their fixed side. */
 export function HardnessSwitch({
   hard,
   hardness,
@@ -36,7 +36,7 @@ export function HardnessSwitch({
       >
         {options.map((o) => {
           const selected = effective === o.value;
-          const locked = hardness !== "band+soft";
+          const locked = !canChooseHardness({ hardness });
           return (
             <button
               key={String(o.value)}
