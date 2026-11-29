@@ -1,48 +1,36 @@
 /**
  * Loads what the team app shell needs. Server-only.
  *
- * Demo mode: `/t/demo` always renders the Dream Team fixture without a database, so every
- * page can be built and screenshotted before Supabase is wired up.
+ * Demo mode: `/t/demo` always renders the Dream Team fixture, held by the in-memory local
+ * store, so every page can be built and screenshotted without a database. Real teams come
+ * from Supabase (or, with no Supabase configured, from the same local store).
  */
 import "server-only";
 import { cache } from "react";
-import { isSupabaseConfigured } from "@/lib/env";
-import { DEMO_TEAM_ID, dreamTeamRows } from "@/lib/fixtures/dream-team";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { MemberRow, TeamRow } from "@/lib/types";
+import { DEMO_TEAM_ID } from "@/lib/fixtures/dream-team";
+import type { TeamRow } from "@/lib/types";
+import { getStore } from "./store";
+import type { MemberSummary } from "./types";
 
-export type MemberSummary = Pick<
-  MemberRow,
-  "id" | "name" | "color" | "email" | "submitted_at" | "joined_at" | "user_id"
->;
+export type { MemberSummary } from "./types";
 
 export interface TeamShell {
   team: TeamRow;
   members: MemberSummary[];
-  /** The signed-in person's member row (null in demo mode or when signed out). */
+  /** The signed-in person's member row (the sample's first person in demo mode). */
   me: MemberSummary | null;
   demo: boolean;
+  /** True when running without Supabase (data lives in memory, sign-in is simulated). */
+  local: boolean;
 }
 
-const MEMBER_COLUMNS = "id, name, color, email, submitted_at, joined_at, user_id" as const;
-
 export const getTeamShell = cache(async (teamId: string): Promise<TeamShell | null> => {
-  if (teamId === DEMO_TEAM_ID) {
-    const { team, members } = dreamTeamRows();
-    return { team, members, me: members[0] ?? null, demo: true };
-  }
-  if (!isSupabaseConfigured()) return null;
-  if (!/^[0-9a-f-]{36}$/i.test(teamId)) return null;
+  const demo = teamId === DEMO_TEAM_ID;
+  if (!demo && !/^[0-9a-f-]{36}$/i.test(teamId)) return null;
 
-  const supabase = await createSupabaseServerClient();
-  const [{ data: user }, { data: team }, { data: members }] = await Promise.all([
-    supabase.auth.getUser(),
-    supabase.from("teams").select("*").eq("id", teamId).maybeSingle(),
-    supabase.from("members").select(MEMBER_COLUMNS).eq("team_id", teamId).order("joined_at"),
-  ]);
-  if (!team) return null; // RLS hides teams you're not on: same as not found.
-
-  const list = (members ?? []) as MemberSummary[];
-  const me = list.find((m) => m.user_id === user.user?.id) ?? null;
-  return { team: team as TeamRow, members: list, me, demo: false };
+  const store = getStore(teamId);
+  const team = await store.getTeam(teamId); // RLS hides teams you're not on: same as not found.
+  if (!team) return null;
+  const [members, me] = await Promise.all([store.listMembers(teamId), store.currentMember(teamId)]);
+  return { team, members, me, demo, local: store.kind === "local" };
 });

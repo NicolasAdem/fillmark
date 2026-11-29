@@ -1,33 +1,20 @@
 /**
- * Magic-link landing: /auth/confirm?token_hash=…&type=email&next=/t/…
- * The Supabase email template links here (see docs/DEPLOY.md). The 6-digit code path uses
- * supabase.auth.verifyOtp({ email, token, type: "email" }) on the client instead.
+ * Magic-link landing: /auth/confirm?token_hash=…&type=magiclink&next=/t/…
+ * The Supabase/Resend email links here. A GET must NOT spend the one-time token: hospital
+ * mail scanners pre-click every link. So we only redirect to an interstitial page whose
+ * "Continue" button does the verification.
  */
-import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/data/auth";
 
 export const runtime = "nodejs";
 
-/** Only same-origin relative paths: blocks open redirects like //evil.com. */
-function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
-    ? next
-    : "/";
-}
-
-export async function GET(request: NextRequest) {
+export function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
+  const to = new URL("/auth/continue", origin);
   const tokenHash = searchParams.get("token_hash");
-  const type = (searchParams.get("type") ?? "email") as EmailOtpType;
-  const next = safeNext(searchParams.get("next"));
-
-  if (tokenHash) {
-    const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-    if (!error) return NextResponse.redirect(new URL(next, origin));
-  }
-  const failed = new URL(next, origin);
-  failed.searchParams.set("auth", "link_expired");
-  return NextResponse.redirect(failed);
+  if (tokenHash) to.searchParams.set("token_hash", tokenHash);
+  to.searchParams.set("type", searchParams.get("type") ?? "email");
+  to.searchParams.set("next", safeNext(searchParams.get("next")));
+  return NextResponse.redirect(to);
 }

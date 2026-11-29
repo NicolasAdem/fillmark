@@ -1,0 +1,250 @@
+"use server";
+
+import { serverEnv } from "@/lib/env";
+import { saveCoverage } from "@/lib/data/coverage";
+import { isReviewable } from "@/lib/data/generate";
+import { joinUrl, sendInviteMail, sendNudgeMail } from "@/lib/data/mail";
+import { isEmail } from "@/lib/data/invitees";
+import { planPatch, type PatchOp } from "@/lib/data/patch";
+import { NUDGE_COOLDOWN_MS, nudgeAvailableAt } from "@/lib/data/progress";
+import { DbError, fail, type ActionResult } from "@/lib/data/result";
+import { getStore } from "@/lib/data/store";
+import type { GenerateSnapshot, NewSchedule } from "@/lib/data/types";
+import { nextPersonColor } from "@/lib/brand";
+import type { ConflictPatch } from "@/lib/types";
+
+const uuidish = (s: unknown): s is string => typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s);
+
+async function actor(teamId: string) {
+  const store = getStore(teamId);
+  const me = await store.currentMember(teamId);
+  if (!me) throw new DbError("not_a_member");
+  return { store, me };
+}
+
+/* ------------------------------- homework -------------------------------- */
+
+export async function nudgeAction(input: {
+  teamId: string;
+  memberId: string;
+}): Promise<ActionResult<{ nextAt: number }>> {
+  try {
+    const { store, me } = await actor(input.teamId);
+    const [team, members, activity] = await Promise.all([
+      store.getTeam(input.teamId),
+      store.listMembers(input.teamId),
+      store.listActivity(input.teamId, 300),
+    ]);
+    const target = members.find((m) => m.id === input.memberId);
+    if (!team || !target || target.id === me.id || target.submitted_at) {
+      return { ok: false, error: "invalid_input" };
+    }
+    const last = activity.find(
+      (a) => a.action === "member.nudged" && a.details.member_id === target.id,
+    );
+    const now = Date.now();
+    const wait = nudgeAvailableAt(last?.created_at, now);
+    if (wait) return { ok: false, error: "too_soon", detail: String(wait) };
+
+    const url = target.joined_at
+      ? `${serverEnv.appUrl()}/t/${team.id}/availability`
+      : joinUrl(await store.reissueInvite(target.id));
+    const sent = await sendNudgeMail({
+      to: target.email,
+      name: target.name,
+      fromName: me.name,
+      teamName: team.name,
+      year: team.year,
+      url,
+    });
+    if (!sent) return { ok: false, error: "unknown" };
+    await store.logActivity(team.id, "member.nudged", { member_id: target.id, name: target.name });
+    return { ok: true, data: { nextAt: now + NUDGE_COOLDOWN_MS } };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/* -------------------------------- generate ------------------------------- */
+
+export async function prepareGenerateAction(
+  teamId: string,
+): Promise<ActionResult<GenerateSnapshot>> {
+  try {
+    const { store, me } = await actor(teamId);
+    const [team, members, availability, holidays, rules, previous] = await Promise.all([
+      store.getTeam(teamId),
+      store.listMembers(teamId),
+      store.listAvailability(teamId),
+      store.listHolidays(teamId),
+      store.listRules(teamId),
+      store.latestSchedule(teamId, { reviewableOnly: true }),
+    ]);
+    if (!team) return { ok: false, error: "not_a_member" };
+    return {
+      ok: true,
+      data: {
+        team,
+        members,
+        availability,
+        holidays,
+        rules,
+        previous: previous
+          ? { id: previous.id, version: previous.version, assignments: previous.assignments }
+          : null,
+        meId: me.id,
+      },
+    };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function saveScheduleAction(input: {
+  teamId: string;
+  record: NewSchedule;
+}): Promise<ActionResult<{ scheduleId: string; version: number; reviewable: boolean }>> {
+  try {
+    const { store } = await actor(input.teamId);
+    const status = input.record?.rules_snapshot?.solveStatus;
+    if (!status || typeof input.record.assignments !== "object") {
+      return { ok: false, error: "invalid_input" };
+    }
+    // Always a draft. Relaxed / infeasible results are saved so people can see why, but
+    // rules_snapshot.solveStatus marks them unreviewable (nobody can approve them).
+    const schedule = await store.insertSchedule(input.teamId, input.record);
+    const reviewable = isReviewable(status);
+    if (reviewable) await store.updateTeam(input.teamId, { status: "review" });
+    return { ok: true, data: { scheduleId: schedule.id, version: schedule.version, reviewable } };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function applyPatchAction(input: {
+  teamId: string;
+  patch: ConflictPatch;
+}): Promise<ActionResult> {
+  try {
+    const { store, me } = await actor(input.teamId);
+    const [team, rules, holidays] = await Promise.all([
+      store.getTeam(input.teamId),
+      store.listRules(input.teamId),
+      store.listHolidays(input.teamId),
+    ]);
+    if (!team) return { ok: false, error: "not_a_member" };
+    const ops: PatchOp[] = planPatch(input.patch, { team, rules, holidays });
+    if (!ops.length) return { ok: false, error: "patch_not_applicable" };
+    for (const op of ops) {
+      switch (op.op) {
+        case "rule":
+          await store.upsertRule(input.teamId, op.templateId, op.update);
+          break;
+        case "coverage":
+          await saveCoverage(store, input.teamId, op.update);
+          break;
+        case "holiday":
+          await store.setHolidayEnabled(input.teamId, op.date, op.enabled);
+          break;
+        case "availability":
+          if (op.memberId !== me.id) return { ok: false, error: "not_a_member" };
+          await store.paint(op.memberId, op.dates, op.state);
+          break;
+      }
+    }
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/* -------------------------------- settings ------------------------------- */
+
+export async function renameTeamAction(input: {
+  teamId: string;
+  name: string;
+}): Promise<ActionResult> {
+  try {
+    const name = input.name.trim();
+    if (name.length < 1 || name.length > 80) return { ok: false, error: "invalid_input" };
+    const { store } = await actor(input.teamId);
+    await store.updateTeam(input.teamId, { name });
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function addMemberAction(input: {
+  teamId: string;
+  name: string;
+  email: string;
+}): Promise<ActionResult<{ emailed: boolean }>> {
+  try {
+    const name = input.name.trim();
+    const email = input.email.trim().toLowerCase();
+    if (!name || name.length > 60 || !isEmail(email)) return { ok: false, error: "invalid_input" };
+    const { store, me } = await actor(input.teamId);
+    const [team, members] = await Promise.all([
+      store.getTeam(input.teamId),
+      store.listMembers(input.teamId),
+    ]);
+    if (!team) return { ok: false, error: "not_a_member" };
+    if (members.some((m) => m.email === email)) return { ok: false, error: "invalid_input" };
+    const color = nextPersonColor(members.map((m) => m.color));
+    const { token } = await store.inviteMember(team.id, { name, email, color });
+    const emailed = await sendInviteMail({
+      to: email,
+      inviterName: me.name,
+      teamName: team.name,
+      year: team.year,
+      token,
+    });
+    return { ok: true, data: { emailed } };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function removeMemberAction(input: {
+  teamId: string;
+  memberId: string;
+}): Promise<ActionResult> {
+  try {
+    if (!uuidish(input.memberId)) return { ok: false, error: "invalid_input" };
+    const { store, me } = await actor(input.teamId);
+    if (input.memberId === me.id) return { ok: false, error: "invalid_input" };
+    const members = await store.listMembers(input.teamId);
+    if (!members.some((m) => m.id === input.memberId)) return { ok: false, error: "invalid_input" };
+    await store.removeMember(input.memberId);
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function resendInviteAction(input: {
+  teamId: string;
+  memberId: string;
+}): Promise<ActionResult<{ emailed: boolean }>> {
+  try {
+    const { store, me } = await actor(input.teamId);
+    const [team, members] = await Promise.all([
+      store.getTeam(input.teamId),
+      store.listMembers(input.teamId),
+    ]);
+    const target = members.find((m) => m.id === input.memberId);
+    if (!team || !target || target.user_id) return { ok: false, error: "invalid_input" };
+    const token = await store.reissueInvite(target.id);
+    const emailed = await sendInviteMail({
+      to: target.email,
+      inviterName: me.name,
+      teamName: team.name,
+      year: team.year,
+      token,
+    });
+    return { ok: true, data: { emailed } };
+  } catch (err) {
+    return fail(err);
+  }
+}

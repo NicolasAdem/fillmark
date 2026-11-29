@@ -70,7 +70,9 @@
     "homeworkDone": "Homework done",
     "homeworkPending": "Still painting",
     "demoBanner": "Demo mode: you're looking at the Dream Team sample. Connect Supabase to use real data.",
-    "backToHome": "Back to Fillmark"
+    "backToHome": "Back to Fillmark",
+    "localBanner": "Local mode: data lives in memory and sign-in is simulated. Connect Supabase to keep it.",
+    "settings": "Team settings"
   },
   "landing": {
     "eyebrow": "For on-call rotas, clinics and small teams",
@@ -84,25 +86,133 @@
     "title": "Start a team",
     "subtitle": "Two minutes now saves a year of spreadsheet diplomacy.",
     "namePlaceholder": "Dream Team",
-    "placeholder": "The team wizard lands here: name, year, holidays, coverage and fairness rules.",
+    "home": "Back to Fillmark home",
+    "progress": "Step {step} of {total}",
     "steps": {
-      "team": "Team",
-      "people": "People",
-      "coverage": "Coverage",
-      "rules": "Rules",
+      "team": "Your team",
+      "year": "Year & coverage",
       "invite": "Invite"
+    },
+    "back": "Back",
+    "next": "Next",
+    "team": {
+      "title": "Who's this for?",
+      "body": "Name your team and tell us who you are. We'll email you a code to prove it's you.",
+      "name": "Team name",
+      "yourName": "Your name",
+      "email": "Your email",
+      "emailHint": "We'll send a 6-digit code here. No password, ever.",
+      "emailSignedIn": "You're signed in with this address."
+    },
+    "year": {
+      "title": "Which year, and who covers it?",
+      "body": "Pick the year and where you are, so public holidays are right. Then say how many people each kind of day needs.",
+      "year": "Year",
+      "country": "Country",
+      "countryHint": "Public holidays come from here.",
+      "region": "Region",
+      "regionHint": "Some holidays are only observed in parts of {country}.",
+      "wholeCountry": "Whole country",
+      "coverage": "People needed per day",
+      "coverageHint": "You can change this later on the Rules page.",
+      "kinds": {
+        "weekday": "Weekdays",
+        "weekend": "Weekends",
+        "holiday": "Public holidays"
+      },
+      "people": "{count, plural, one {person} other {people}}"
+    },
+    "invite": {
+      "title": "Who's on the team?",
+      "body": "Add teammates by name and email. Pasting a whole list works too.",
+      "label": "Teammates",
+      "hint": "Press Enter after each one, or paste several at once.",
+      "placeholder": "Ben, ben@hospital.org",
+      "add": "Add",
+      "noEmail": "That needs an email address.",
+      "skipped": "No email found for {names}.",
+      "listLabel": "People you're inviting",
+      "remove": "Remove {name}",
+      "later": "I'll invite later",
+      "create": "Create team",
+      "createAndInvite": "Create team & send invites"
+    },
+    "errors": {
+      "teamName": "Give your team a name.",
+      "yourName": "Tell us your name.",
+      "email": "That doesn't look like an email address."
+    },
+    "created": {
+      "title": "{team} is live.",
+      "body": "Two minutes, as promised.",
+      "failed": "We couldn't email {names}. You can resend from team settings."
     }
   },
   "join": {
     "title": "Continue as {name}",
-    "subtitle": "{team} is building next year's schedule and saved you a seat.",
-    "placeholder": "The invite interstitial lands here."
+    "pageTitle": "Join your team",
+    "welcome": "Hi {name}",
+    "subtitle": "{team} is building {year}'s schedule and saved you a seat.",
+    "continueAs": "Continue as {name}",
+    "wrongAccount": "This invite is for {invited}, but you're signed in as {current}. Sign in with that address.",
+    "switchAccount": "Sign in with a different address",
+    "signedIn": "You're signed in as {email}.",
+    "codeNote": "We'll email a 6-digit code to {email}.",
+    "claimedTitle": "This invite has been used",
+    "claimedBody": "Someone already joined with it. If that was you, sign in to get back to your team.",
+    "missingTitle": "We can't find this invite",
+    "missingBody": "The link may be old or mistyped. Ask your teammate to resend it from team settings.",
+    "signIn": "Sign in"
   },
   "home": {
     "title": "Your shifts",
-    "subtitle": "Everything you're on, in one calm list.",
+    "subtitle": "Once everyone's done their homework, your shifts appear here. Until then, enjoy the quiet.",
+    "subtitleReady": "Everything you're on, in one calm list.",
     "emptyTitle": "No schedule yet",
-    "emptyBody": "Once everyone's done their homework, your shifts appear here. Until then, enjoy the quiet."
+    "emptyBody": "Once everyone's done their homework, your shifts appear here. Until then, enjoy the quiet.",
+    "progress": {
+      "label": "{done} of {total} done",
+      "count": "{done} of {total} done",
+      "lines": {
+        "none": "Nobody's done their homework yet. Bold strategy.",
+        "started": "The first brave soul has finished. The rest are surely close behind.",
+        "halfway": "Halfway there. The calendars are filling up.",
+        "almost": "Almost there. Just a straggler or two.",
+        "all": "Everyone's done. The solver is practically stretching."
+      },
+      "hints": {
+        "none": "Invite links are out. A friendly nudge works wonders.",
+        "started": "Nudge the stragglers below.",
+        "halfway": "Nudge the stragglers below.",
+        "almost": "One gentle nudge should do it.",
+        "all": "Press Generate and watch the year fill in."
+      }
+    },
+    "tracker": {
+      "label": "Homework status",
+      "you": "you",
+      "status": {
+        "done": "Homework done ✅",
+        "painting": "Still painting 🎨",
+        "invited": "Hasn't opened the invite yet 📬"
+      },
+      "lastActive": "Last active",
+      "paintMine": "Paint my year"
+    },
+    "nudge": {
+      "button": "Nudge",
+      "again": "{hours, plural, =0 {Again in {minutes} min} other {Again in #h}}",
+      "aria": "Send {name} a reminder",
+      "sent": "Nudged {name}.",
+      "tooSoon": "{name} was nudged recently. Give them a day.",
+      "failed": "Couldn't email {name}. Try again in a moment."
+    },
+    "unreviewable": "Version {version} couldn't satisfy every rule, so it isn't up for review. Fix the conflicts and generate again.",
+    "placeholder": {
+      "title": "Version {version} is ready",
+      "body": "{team}'s {year} schedule is waiting for you.",
+      "cta": "Open schedule"
+    }
   },
   "availability": {
     "title": "Your year",
@@ -117,10 +227,11 @@
     "emptyTitle": "Rules are being drafted",
     "emptyBody": "Fairness rules and public holidays will be editable here.",
     "hardness": {
-      "hard": "Must",
+      "hard": "Strict",
       "soft": "Ideally",
       "hardHint": "The schedule will never break this.",
-      "softHint": "The solver tries hard, but may bend it to make the year work."
+      "softHint": "The solver tries hard, but may bend it to make the year work.",
+      "label": "How strict"
     },
     "groups": {
       "preferences": {
@@ -231,6 +342,114 @@
           "lockPast": "Lock past days"
         }
       }
+    },
+    "alwaysOn": "Always on",
+    "toggleLabel": "Turn “{rule}” on or off",
+    "issuesLabel": "Heads-up",
+    "moreIssues": "…and {count, plural, one {# more} other {# more}}.",
+    "autosave": "Changes save as you go.",
+    "saving": "Saving…",
+    "saved": "All changes saved",
+    "autosaveFailed": "That change didn't save, so we put it back.",
+    "numberLabel": "{what}",
+    "cards": {
+      "C1": "Weekdays need <i1>{n1}</i1> {n1, plural, one {person} other {people}}, weekend days <i2>{n2}</i2> and public holidays <i3>{n3}</i3>.",
+      "F1": "Everyone works about the same number of days, within <i1>{n1}</i1> {n1, plural, one {day} other {days}} of each other.",
+      "F2": "Weekend days are shared out within <i1>{n1}</i1> {n1, plural, one {day} other {days}} of each other.",
+      "F3": "Public holidays are shared out within <i1>{n1}</i1> {n1, plural, one {holiday} other {holidays}} of each other.",
+      "S1": "Nobody works more than <i1>{n1}</i1> {n1, plural, one {day} other {days}} in a row.",
+      "S2": "After a shift, ideally <i1>{n1}</i1> {n1, plural, one {day} other {days}} off before the next one.",
+      "S5": "Nobody works two weekends in a row, if it can be helped.",
+      "W4": "Pin someone to a weekday, like Anna on Tuesdays.",
+      "P1": "Keep two people off the same day.",
+      "ST1": "New versions change as little as possible.",
+      "preferences": "A “prefer to work” mark counts <i1>{n1}</i1> {n1, plural, one {point} other {points}}, a “prefer not” mark counts <i2>{n2}</i2>, and nobody gets more than <i3>{n3}</i3> “prefer not” {n3, plural, one {day} other {days}} a month."
+    },
+    "people": {
+      "person": "Person",
+      "weekday": "Weekday",
+      "alwaysWorks": "always works",
+      "weekdayPlural": "{day}s",
+      "remove": "Remove",
+      "noneFixed": "Nobody has a fixed day.",
+      "addFixed": "Add a fixed day",
+      "personA": "First person",
+      "personB": "Second person",
+      "and": "and",
+      "neverTogether": "never work the same day",
+      "nonePairs": "No pairs yet.",
+      "addPair": "Add a pair"
+    },
+    "holidays": {
+      "title": "Public holidays",
+      "body": "{total, plural, =0 {No holidays yet.} one {# holiday, {enabled} switched on.} other {# holidays, {enabled} switched on.}} Switch one off and it becomes a normal day.",
+      "none": "No holidays for this year yet. Add your own below.",
+      "custom": "Custom",
+      "remove": "Remove {name}",
+      "toggle": "{name} counts as a holiday",
+      "addTitle": "Add a day of your own",
+      "addHint": "Hospital founding day, a local fair, anything that needs its own cover.",
+      "date": "Date",
+      "name": "Name",
+      "namePlaceholder": "Founders' Day",
+      "add": "Add day"
+    },
+    "activity": {
+      "title": "Recent changes",
+      "empty": "Nothing has changed yet. Go on, tweak something.",
+      "someone": "Someone",
+      "param": "{name} changed {what} to {value}",
+      "paramBool": "{name} turned {what} {on, select, yes {on} other {off}}",
+      "paramList": "{name} updated {what}",
+      "enabled": "{name} turned {rule} {on, select, yes {on} other {off}}",
+      "hard": "{name} made {rule} {strict, select, yes {strict} other {“ideally”}}",
+      "coverage": "{name} set people needed on {kind} to {value}",
+      "kinds": {
+        "weekday": "weekdays",
+        "weekend": "weekend days",
+        "holiday": "public holidays"
+      },
+      "teamRenamed": "{name} renamed the team to {team}",
+      "holiday": {
+        "on": "{name} counted {holiday} as a holiday",
+        "off": "{name} turned {holiday} into a normal day",
+        "added": "{name} added {holiday} on {date}",
+        "removed": "{name} removed {holiday}"
+      },
+      "params": {
+        "F1": {
+          "band": "allowed gap in total days",
+          "proportional": "scaling to availability"
+        },
+        "F2": {
+          "band": "allowed gap in weekend days"
+        },
+        "F3": {
+          "band": "allowed gap in holidays"
+        },
+        "S1": {
+          "maxInARow": "max days in a row"
+        },
+        "S2": {
+          "restDays": "rest days after a shift"
+        },
+        "W4": {
+          "fixedDays": "fixed days"
+        },
+        "P1": {
+          "pairs": "never-together pairs"
+        },
+        "A2": {
+          "weight": "weight of “prefer to work”"
+        },
+        "A3": {
+          "weight": "weight of “prefer not”",
+          "maxPerMonth": "max “prefer not” days a month"
+        },
+        "ST1": {
+          "lockPast": "locking past days"
+        }
+      }
     }
   },
   "schedule": {
@@ -310,5 +529,121 @@
     "notFoundBody": "We couldn't find what you were looking for. It may have moved, or you may not have access.",
     "genericTitle": "Something went sideways",
     "genericBody": "It's not you, it's us. Try again in a moment."
+  },
+  "team": {
+    "fields": {
+      "decrease": "Fewer: {label}",
+      "increase": "More: {label}"
+    },
+    "errors": {
+      "not_signed_in": "Sign in first, then try again.",
+      "not_a_member": "You're not on this team.",
+      "already_joined": "This person has already joined.",
+      "invite_not_found": "We can't find that invite.",
+      "invite_claimed": "Someone has already used this invite.",
+      "email_mismatch": "This invite is for a different email. Sign in with the address it was sent to.",
+      "schedule_closed": "This schedule is closed for changes.",
+      "team_full": "A team has at most 15 people.",
+      "invalid_input": "Something in that doesn't look right. Check it and try again.",
+      "too_soon": "Give it a moment before trying again.",
+      "code_wrong": "That code didn't work. Check it, or ask for a new one.",
+      "patch_not_applicable": "That fix no longer applies.",
+      "unknown": "Something went sideways. Try again in a moment."
+    },
+    "signIn": {
+      "title": "Check your email",
+      "body": "We sent a 6-digit code to {email}. Type it here, or tap the link in the email.",
+      "codeLabel": "6-digit code",
+      "digit": "Digit {n}",
+      "localHint": "Local mode: use the code {code}.",
+      "resendIn": "Send a new code in {seconds}s",
+      "resend": "Send a new code"
+    },
+    "login": {
+      "title": "Sign in",
+      "body": "We'll email you a 6-digit code and a link. No password, ever.",
+      "expired": "That link has expired or was already used. Get a fresh one.",
+      "email": "Email",
+      "emailError": "That doesn't look like an email address.",
+      "send": "Email me a code"
+    },
+    "continue": {
+      "title": "One more step",
+      "body": "Press continue to finish signing in. The extra click keeps email scanners from using up your link.",
+      "button": "Continue to Fillmark",
+      "missing": "Request a new link",
+      "tryCode": "You can also sign in with the 6-digit code from the email."
+    },
+    "generate": {
+      "button": "Generate schedule",
+      "buttonAgain": "Generate a new version",
+      "confirmTitle": "{count, plural, one {{names} hasn't finished.} other {{names} haven't finished.}} Generate anyway?",
+      "confirmBody": "Until they press “Homework done”, their days count as available. The schedule may change once they do.",
+      "wait": "Wait for them",
+      "anyway": "Generate anyway",
+      "conflictsTitle": "A few days can't be covered yet",
+      "conflictsBody": "Fix them in one click and we'll re-check straight away.",
+      "unreviewableTitle": "Version {version} couldn't satisfy every rule",
+      "unreviewableBody": "It's saved so you can see why, but nobody can approve it. Apply a fix and generate again.",
+      "fixes": {
+        "dropHoliday": "Treat {name} as a normal day",
+        "lowerCoverage": "Need {required, plural, =0 {nobody} one {# person} other {# people}} on all {kinds}",
+        "onlyThemselves": "Only they can change their own days."
+      },
+      "categories": {
+        "weekday": "weekdays",
+        "weekend": "weekend days",
+        "holiday": "public holidays"
+      },
+      "groups": {
+        "notEnoughPeople": "{count, plural, one {# day is} other {# days are}} short of people: only {available, plural, =0 {nobody is} one {# person is} other {# people are}} free, but {required, plural, one {# is} other {# are}} needed (starting {date})."
+      },
+      "noFix": "No quick fix for this one. Adjust the rules or availability, then try again.",
+      "fixApplied": "Fix applied. Re-checking…",
+      "ready": "Version {version} is ready.",
+      "failed": "The solver hit a snag and nothing was saved. Try again.",
+      "loadingLabel": "Generating your schedule",
+      "loadingTitle": "Building your year",
+      "loadingBody": "Usually a few seconds. Worth the wait.",
+      "stages": {
+        "placing": "Placing holidays",
+        "balancing": "Balancing weekends",
+        "honoring": "Honoring preferences",
+        "checking": "Double-checking every rule"
+      }
+    },
+    "settings": {
+      "title": "Team settings",
+      "subtitle": "Rename the team, bring people in, or let someone go.",
+      "teamName": "Team name",
+      "renamed": "Renamed. Fresh start.",
+      "people": "People",
+      "peopleBody": "Everyone here is equal. Anyone can add or remove people.",
+      "you": "you",
+      "invited": "Invited",
+      "resend": "Resend invite",
+      "resent": "Invite re-sent to {name}.",
+      "notEmailed": "We couldn't email {name}. Check the address and resend.",
+      "addTitle": "Add someone",
+      "addName": "Name",
+      "addEmail": "Email",
+      "addButton": "Send invite",
+      "addInvalid": "Add a name and a valid email.",
+      "added": "{name} is invited.",
+      "full": "A team has at most 15 people.",
+      "removeAria": "Remove {name}",
+      "removeTitle": "Remove {name}?",
+      "removeBody": "{name}'s painted days go with them, and the next schedule won't include them.",
+      "removeConfirm": "Remove {name}",
+      "removed": "{name} was removed."
+    },
+    "mail": {
+      "nudge": {
+        "subject": "{from} is waiting on your {year} homework",
+        "heading": "Your days, please",
+        "body": "Hi {name}, {from} is finishing {team}'s {year} schedule and is waiting on your availability. It takes about five minutes.",
+        "cta": "Paint my year"
+      }
+    }
   }
 }

@@ -1,0 +1,306 @@
+/**
+ * Supabase-backed store. Acts as the signed-in person (server client + session cookie), so
+ * row-level security applies to everything. Team creation, invites and joining use the
+ * database functions from the init migration; activity rows for rules, holidays and team
+ * settings are written by triggers.
+ */
+import "server-only";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { Json, RuleInstanceRow, ScheduleRow, TeamRow } from "@/lib/types";
+import { DbError, toErrorCode } from "./result";
+import type { Store } from "./store";
+import type { MemberSummary } from "./types";
+
+const MEMBER_COLUMNS = "id, name, color, email, submitted_at, joined_at, user_id" as const;
+
+type Client = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+type Res<T> = { data: T; error: { message: string } | null };
+
+/** Unwrap a response; a missing payload is an error (use for rpc/single rows). */
+function check<T>(res: Res<T>): NonNullable<T> {
+  if (res.error) throw new DbError(toErrorCode(res.error), res.error.message);
+  if (res.data === null || res.data === undefined) throw new DbError("unknown", "empty response");
+  return res.data;
+}
+
+/** Unwrap a write or optional read: null is fine. */
+function done<T>(res: Res<T>): T {
+  if (res.error) throw new DbError(toErrorCode(res.error), res.error.message);
+  return res.data;
+}
+
+/** Unwrap a list: null becomes []. */
+function list<T>(res: Res<T[] | null>): T[] {
+  return done(res) ?? [];
+}
+
+export function supabaseStore(): Store {
+  let clientPromise: Promise<Client> | null = null;
+  const sb = () => (clientPromise ??= createSupabaseServerClient());
+
+  const store: Store = {
+    kind: "supabase",
+
+    async getUser() {
+      const { data } = await (await sb()).auth.getUser();
+      const u = data.user;
+      return u?.email ? { id: u.id, email: u.email.toLowerCase() } : null;
+    },
+
+    async getTeam(teamId) {
+      const res = await (await sb()).from("teams").select("*").eq("id", teamId).maybeSingle();
+      return (done(res) as TeamRow | null) ?? null;
+    },
+
+    async createTeam(input) {
+      const res = await (
+        await sb()
+      ).rpc("create_team", {
+        p_name: input.name,
+        p_year: input.year,
+        p_country: input.country,
+        p_member_name: input.creatorName,
+        p_region: input.region,
+        p_week_start: input.weekStart,
+        p_coverage_weekday: input.coverage.weekday,
+        p_coverage_weekend: input.coverage.weekend,
+        p_coverage_holiday: input.coverage.holiday,
+        p_member_color: input.creatorColor,
+      });
+      return check(res);
+    },
+
+    async updateTeam(teamId, patch) {
+      done(await (await sb()).from("teams").update(patch).eq("id", teamId));
+    },
+
+    async listMembers(teamId) {
+      const res = await (
+        await sb()
+      )
+        .from("members")
+        .select(MEMBER_COLUMNS)
+        .eq("team_id", teamId)
+        .order("joined_at", { ascending: true, nullsFirst: false });
+      return list(res) as MemberSummary[];
+    },
+
+    async currentMember(teamId) {
+      const user = await store.getUser();
+      if (!user) return null;
+      const members = await store.listMembers(teamId);
+      return members.find((m) => m.user_id === user.id) ?? null;
+    },
+
+    async inviteMember(teamId, who) {
+      const res = await (
+        await sb()
+      ).rpc("invite_member", {
+        p_team_id: teamId,
+        p_name: who.name,
+        p_email: who.email,
+        p_color: who.color,
+      });
+      const row = list(res)[0];
+      if (!row) throw new DbError("unknown");
+      return { memberId: row.member_id, token: row.token };
+    },
+
+    async reissueInvite(memberId) {
+      return check(await (await sb()).rpc("reissue_invite", { p_member_id: memberId }));
+    },
+
+    async removeMember(memberId) {
+      done(await (await sb()).from("members").delete().eq("id", memberId));
+    },
+
+    async invitePreview(token) {
+      const row = list(await (await sb()).rpc("invite_preview", { p_token: token }))[0];
+      if (!row) return null;
+      return {
+        teamId: row.team_id,
+        teamName: row.team_name,
+        teamYear: row.team_year,
+        memberId: row.member_id,
+        memberName: row.member_name,
+        memberEmail: row.member_email,
+        memberColor: row.member_color,
+        alreadyJoined: row.already_joined,
+      };
+    },
+
+    async acceptInvite(token) {
+      return check(await (await sb()).rpc("accept_invite", { p_token: token }));
+    },
+
+    async listRules(teamId) {
+      const res = await (await sb()).from("rule_instances").select("*").eq("team_id", teamId);
+      return list(res) as RuleInstanceRow[];
+    },
+
+    async insertRules(teamId, rows) {
+      done(
+        await (
+          await sb()
+        )
+          .from("rule_instances")
+          .insert(rows.map((r) => ({ ...r, team_id: teamId }))),
+      );
+    },
+
+    async upsertRule(teamId, templateId, patch) {
+      const res = await (
+        await sb()
+      )
+        .from("rule_instances")
+        .update({
+          ...(patch.params !== undefined ? { params: patch.params } : {}),
+          ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+          ...(patch.hard !== undefined ? { hard: patch.hard } : {}),
+        })
+        .eq("team_id", teamId)
+        .eq("template_id", templateId)
+        .select("*")
+        .maybeSingle();
+      const row = done(res) as RuleInstanceRow | null;
+      if (!row) throw new DbError("invalid_input", "rule missing");
+      return row;
+    },
+
+    async listHolidays(teamId) {
+      const res = await (
+        await sb()
+      )
+        .from("holidays")
+        .select("*")
+        .eq("team_id", teamId)
+        .order("date");
+      return list(res);
+    },
+
+    async insertHolidays(teamId, rows) {
+      if (!rows.length) return;
+      done(
+        await (await sb()).from("holidays").insert(rows.map((r) => ({ ...r, team_id: teamId }))),
+      );
+    },
+
+    async upsertHoliday(teamId, row) {
+      done(
+        await (
+          await sb()
+        )
+          .from("holidays")
+          .upsert({ ...row, team_id: teamId }, { onConflict: "team_id,date" }),
+      );
+    },
+
+    async setHolidayEnabled(teamId, date, enabled) {
+      done(
+        await (
+          await sb()
+        )
+          .from("holidays")
+          .update({ enabled })
+          .eq("team_id", teamId)
+          .eq("date", date),
+      );
+    },
+
+    async removeHoliday(teamId, date) {
+      done(await (await sb()).from("holidays").delete().eq("team_id", teamId).eq("date", date));
+    },
+
+    async listAvailability(teamId) {
+      const client = await sb();
+      const members = list(await client.from("members").select("id").eq("team_id", teamId));
+      const ids = members.map((m) => m.id);
+      if (!ids.length) return [];
+      // PostgREST caps a response at 1000 rows by default: page through.
+      const out: Array<{ member_id: string; date: string; state: "U" | "PW" | "PN" }> = [];
+      for (let from = 0; ; from += 1000) {
+        const page = list(
+          await client
+            .from("availability")
+            .select("*")
+            .in("member_id", ids)
+            .order("member_id")
+            .order("date")
+            .range(from, from + 999),
+        );
+        out.push(...page);
+        if (page.length < 1000) break;
+      }
+      return out;
+    },
+
+    async paint(memberId, dates, state) {
+      const client = await sb();
+      done(await client.from("availability").delete().eq("member_id", memberId).in("date", dates));
+      if (state !== "A") {
+        done(
+          await client
+            .from("availability")
+            .insert(dates.map((date) => ({ member_id: memberId, date, state }))),
+        );
+      }
+    },
+
+    async latestSchedule(teamId, opts) {
+      const res = await (
+        await sb()
+      )
+        .from("schedules")
+        .select("*")
+        .eq("team_id", teamId)
+        .order("version", { ascending: false })
+        .limit(opts?.reviewableOnly ? 20 : 1);
+      const rows = list(res) as ScheduleRow[];
+      if (!opts?.reviewableOnly) return rows[0] ?? null;
+      return (
+        rows.find((s) => {
+          const st = s.rules_snapshot?.solveStatus;
+          return st === "optimal" || st === "feasible";
+        }) ?? null
+      );
+    },
+
+    async insertSchedule(teamId, row) {
+      const res = await (
+        await sb()
+      )
+        .from("schedules")
+        .insert({ team_id: teamId, ...row })
+        .select("*")
+        .single();
+      return check(res) as ScheduleRow;
+    },
+
+    async listActivity(teamId, limit = 50) {
+      const res = await (
+        await sb()
+      )
+        .from("activity")
+        .select("*")
+        .eq("team_id", teamId)
+        .order("id", { ascending: false })
+        .limit(limit);
+      return list(res);
+    },
+
+    async logActivity(teamId, action, details) {
+      const member = await store.currentMember(teamId);
+      if (!member) throw new DbError("not_a_member");
+      done(
+        await (await sb()).from("activity").insert({
+          team_id: teamId,
+          member_id: member.id,
+          action,
+          details: details as Record<string, Json>,
+        }),
+      );
+    },
+  };
+  return store;
+}
