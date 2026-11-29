@@ -588,20 +588,231 @@
   },
   "schedule": {
     "title": "Schedule",
-    "subtitle": "The whole year, three ways: receipt, ribbon and list.",
+    "subtitle": "Who works when, and proof that it's fair.",
+    "subtitleTeam": "{team} · {year}. Who works when, and proof that it's fair.",
     "emptyTitle": "Nothing to show yet",
     "emptyBody": "The schedule appears here once it's generated.",
+    "emptyCta": "Back to team home",
     "views": {
-      "receipt": "Receipt",
+      "label": "Schedule views",
       "ribbon": "Ribbon",
       "list": "List"
+    },
+    "versions": {
+      "label": "Versions",
+      "name": "v{version}",
+      "status": {
+        "draft": "Draft",
+        "rejected": "Changes asked",
+        "approved": "Approved",
+        "unreviewable": "Not approvable"
+      }
+    },
+    "banner": {
+      "draftTitle": "Version {version} is waiting for approvals",
+      "draftBody": "{done} of {total} approved so far.",
+      "approvedTitle": "Version {version} is approved",
+      "approvedBody": "This is the schedule. Take it with you.",
+      "rejectedTitle": "Version {version} needs changes",
+      "rejectedBody": "Adjust the rules, then generate a new version.",
+      "askedBy": "Asked by {names}.",
+      "unreviewableTitle": "Version {version} couldn't satisfy every rule",
+      "unreviewableBody": "It's saved so you can see why, but nobody can approve it. Apply a fix and generate again.",
+      "older": "You're looking at an older version.",
+      "latest": "Latest version",
+      "review": "Review",
+      "who": "Who has approved",
+      "person": {
+        "approve": "{name} approved",
+        "changes": "{name} asked for changes",
+        "pending": "{name} hasn't answered yet"
+      },
+      "export": "Export",
+      "exportSoon": "Export is coming soon"
+    },
+    "receipt": {
+      "title": "Fairness receipt",
+      "version": "Version {version}",
+      "target": "target {target} each",
+      "fair": "Fair",
+      "uneven": "Uneven",
+      "noRules": "No fairness rules are switched on, so there is nothing to count.",
+      "prefsBoth": "We honored {prefer}% of Prefer and {preferNot}% of Prefer-not marks",
+      "prefsPrefer": "We honored {percent}% of Prefer marks",
+      "prefsPreferNot": "We honored {percent}% of Prefer-not marks",
+      "prefsNone": "Nobody painted a preference, so there was nothing to honor.",
+      "personPrefs": "Prefer {prefer} · Prefer-not {preferNot}",
+      "footer": "Built by a constraint solver. Same inputs, same schedule. No AI."
+    },
+    "changed": {
+      "title": "What changed since v{previous}",
+      "chips": {
+        "shifts": "{count, plural, one {{signed} shift} other {{signed} shifts}}",
+        "weekends": "{count, plural, one {{signed} weekend day} other {{signed} weekend days}}",
+        "holidays": "{count, plural, one {{signed} holiday} other {{signed} holidays}}"
+      },
+      "nothingForYou": "Nothing changed for you",
+      "highlight": "Highlight changed days",
+      "gained": "New for you",
+      "lost": "No longer yours",
+      "teamDays": "{count, plural, =0 {No day changed across the team.} one {# day changed across the team.} other {# days changed across the team.}}"
+    },
+    "mine": {
+      "nextUp": "Next up",
+      "nextLine": "{date} · {kind} · {when}",
+      "kind": {
+        "holiday": "Public holiday",
+        "weekend": "Weekend",
+        "weekday": "Weekday"
+      },
+      "when": {
+        "today": "today",
+        "tomorrow": "tomorrow",
+        "days": "in {inDays} days"
+      },
+      "with": "On with {names}",
+      "solo": "Flying solo",
+      "then": "Then",
+      "noneLeft": "That's your last shift of {year}",
+      "noneLeftBody": "Nothing more on your plate this year. Enjoy the quiet.",
+      "noShiftsTitle": "No shifts for you",
+      "noShiftsBody": "In this version you're not on the rota at all. Worth a look at the receipt.",
+      "noMeTitle": "Sign in to see your shifts",
+      "noMeBody": "We can't tell who you are on this team yet. The whole team's schedule is one click away.",
+      "seeSchedule": "See the team schedule"
+    },
+    "counts": {
+      "labels": {
+        "total": "Shifts",
+        "weekendDays": "Weekends",
+        "holidays": "Holidays",
+        "longestStreak": "Longest streak"
+      },
+      "average": "Team average: {value}",
+      "averageShort": "Team average {value}",
+      "units": {
+        "total": "{count, plural, one {shift} other {shifts}}",
+        "weekendDays": "{count, plural, one {weekend day} other {weekend days}}",
+        "holidays": "{count, plural, one {holiday} other {holidays}}",
+        "longestStreak": "{count, plural, one {day in a row} other {days in a row}}"
+      }
+    },
+    "heatmap": {
+      "title": "Your {year}",
+      "aria": "Your {year} shifts, one square per day",
+      "legend": {
+        "mine": "Your shift",
+        "holiday": "Public holiday",
+        "weekend": "Weekend"
+      },
+      "hint": "Hover or tap a day to see who's on.",
+      "nobody": "Nobody scheduled"
+    },
+    "month": {
+      "previous": "Previous month",
+      "next": "Next month",
+      "youAreOn": "You're on"
+    },
+    "ribbon": {
+      "aria": "Team ribbon {year}: one row per person, one column per day",
+      "zoom": "Zoom",
+      "zoomLevels": {
+        "year": "Year",
+        "quarter": "Quarter",
+        "month": "Month"
+      },
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomHint": "Pinch or hold Ctrl and scroll to zoom.",
+      "jumpToToday": "Jump to today",
+      "lensLabel": "Dim everything except",
+      "lenses": {
+        "holidays": "Holidays",
+        "weekends": "Weekends",
+        "me": "Me",
+        "missed": "Missed preferences"
+      },
+      "rowLabel": "{name}: {count, plural, one {# shift} other {# shifts}}",
+      "hint": "Hover or tap a block to see the day.",
+      "nobody": "Nobody scheduled",
+      "brokenDay": "A hard rule is broken on this day.",
+      "pref": {
+        "PW": {
+          "honored": "{name} asked to work: honored",
+          "missed": "{name} asked to work: missed"
+        },
+        "PN": {
+          "honored": "{name} asked not to work: honored",
+          "missed": "{name} asked not to work: missed"
+        }
+      }
+    },
+    "list": {
+      "aria": "Every day of {year}",
+      "filterLabel": "Show days for",
+      "everyone": "Everyone",
+      "count": "{count, plural, one {# day} other {# days}}",
+      "today": "Today",
+      "todayChip": "Today",
+      "empty": "No days match this filter.",
+      "nobody": "Nobody scheduled",
+      "changed": "Changed",
+      "broken": "Rule broken",
+      "pref": {
+        "PW": {
+          "honored": "{name} asked to work: honored",
+          "missed": "{name} asked to work: missed"
+        },
+        "PN": {
+          "honored": "{name} asked not to work: honored",
+          "missed": "{name} asked not to work: missed"
+        }
+      }
+    },
+    "conflicts": {
+      "title": "Why this version can't be approved",
+      "intro": "Fix what's in the way, then generate a new version.",
+      "bentTitle": "Rules the solver had to bend",
+      "fixApplied": "Fix applied.",
+      "readyToRegenerate": "{count, plural, one {# fix is in.} other {# fixes are in.}} Ready to generate a new version?"
     }
   },
   "stats": {
     "title": "Stats",
     "subtitle": "Proof that it's fair, in charts.",
+    "header": "{team} · {year} · Version {version}",
     "emptyTitle": "No numbers yet",
-    "emptyBody": "Charts show up as soon as there's a schedule to measure."
+    "emptyBody": "Charts show up as soon as there's a schedule to measure.",
+    "emptyCta": "Back to team home",
+    "charts": {
+      "total": "Total shifts",
+      "hours": "Hours on call",
+      "weekends": "Weekend days",
+      "holidays": "Public holidays"
+    },
+    "average": "Team average",
+    "chartAria": "{metric}, per person: {values}. Team average {average}.",
+    "share": {
+      "title": "Share of the year",
+      "body": "Each person's slice of the {days} days covered.",
+      "center": "days covered",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "aria": "Share of the year: {values}"
+    },
+    "table": {
+      "caption": "Totals per person",
+      "person": "Person",
+      "cols": {
+        "total": "Shifts",
+        "hours": "Hours",
+        "weekends": "Weekend days",
+        "holidays": "Holidays",
+        "streak": "Longest streak",
+        "prefs": "Preferences honored"
+      },
+      "teamTotal": "Team total"
+    },
+    "footer": "Every number comes straight from the schedule. Nothing is estimated."
   },
   "review": {
     "title": "Review",
