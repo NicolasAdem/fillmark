@@ -2,53 +2,34 @@
  * Instant feasibility checks that run in the browser before calling the solver, so people
  * see "Christmas has nobody free" while they paint, not after pressing Generate.
  *
- * Owner: solver agent. Pure, synchronous, no HiGHS. Returns message *keys* + values so the
- * UI renders copy via next-intl (namespace "solver.conflicts").
+ * Owner: solver agent. Pure, synchronous, no HiGHS, a few milliseconds for a full year.
+ * Returns message *keys* + ICU values (namespace "solver": `conflicts.<code>` and
+ * `fixes.<code>`) so the UI renders copy via next-intl, plus the same machine-readable fix
+ * patches the solver returns. `renderPrecheckIssue()` turns one into the contract's
+ * `Conflict` shape (plain English) when you don't need custom rendering.
+ *
+ * Checks: days with fewer free people than needed; total capacity vs demand with the rest
+ * bound; a Hall / max-flow check over days x people (tightest window of dates); the tight
+ * rest pattern (3 people, 1 per day, 2 hard rest days); contradictory rules (fixed day vs
+ * never-together, fixed day on an unavailable day, fixed days vs in-a-row / rest / band).
+ * See lib/solver/precheck-core.ts.
  */
-import type { ISODate, SolveRequest, UUID } from "@/lib/types";
+import { getTranslator } from "@/lib/i18n/translator";
+import { renderIssue, type Issue, type SolverT } from "@/lib/solver/issues";
+import { precheckPrepared } from "@/lib/solver/precheck-core";
+import { prepare } from "@/lib/solver/prepare";
+import type { Conflict, SolveRequest } from "@/lib/types";
 
-export type PrecheckCode = "notEnoughPeople" | "nobodyAvailable";
+export type { ConflictCode as PrecheckCode, FixCode, IssueFix } from "@/lib/solver/issues";
 
-export interface PrecheckIssue {
-  code: PrecheckCode;
-  severity: "error" | "warning";
-  dates: ISODate[];
-  memberIds: UUID[];
-  /** ICU values for `solver.conflicts.<code>`. Dates are ISODates; format them in the UI. */
-  values: Record<string, string | number>;
-}
+/** One finding. `severity: "error"` means the hard rules can't all hold. */
+export type PrecheckIssue = Issue;
 
 export function precheck(req: SolveRequest): PrecheckIssue[] {
-  const issues: PrecheckIssue[] = [];
+  return precheckPrepared(prepare(req));
+}
 
-  for (const day of req.days) {
-    if (day.required === 0) continue;
-    const free = req.members
-      .filter((m) => req.availability[m.id]?.[day.date] !== "U")
-      .map((m) => m.id);
-    if (free.length < day.required) {
-      issues.push({
-        code: "notEnoughPeople",
-        severity: "error",
-        dates: [day.date],
-        memberIds: free,
-        values: { date: day.date, available: free.length, required: day.required },
-      });
-    }
-  }
-
-  for (const m of req.members) {
-    const marks = req.availability[m.id] ?? {};
-    if (req.days.length > 0 && req.days.every((d) => marks[d.date] === "U")) {
-      issues.push({
-        code: "nobodyAvailable",
-        severity: "warning",
-        dates: [],
-        memberIds: [m.id],
-        values: { name: m.name },
-      });
-    }
-  }
-
-  return issues;
+/** Plain-English rendering (same copy the solver uses for `conflicts`). */
+export function renderPrecheckIssue(issue: PrecheckIssue, country?: string | null): Conflict {
+  return renderIssue(issue, getTranslator("solver") as unknown as SolverT, country);
 }

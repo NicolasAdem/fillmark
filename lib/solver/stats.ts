@@ -1,6 +1,6 @@
 /**
- * Pure helpers to measure a schedule. Shared by the stub, the real solver, the stats page
- * and exports, so every surface reports the same numbers.
+ * Pure helpers to measure a schedule. Shared by the solver, the stats page and exports, so
+ * every surface reports the same numbers.
  */
 import { addDays } from "@/lib/dates";
 import { getTranslator } from "@/lib/i18n/translator";
@@ -12,6 +12,15 @@ import type {
   SolveRequest,
   UUID,
 } from "@/lib/types";
+import {
+  bandBounds,
+  classTargets,
+  inClass,
+  isFairnessTemplate,
+  proportionalSplit,
+  waterFill,
+  type FairnessTemplate,
+} from "./targets";
 
 /** v1 has no shift length setting; a day of on-call counts as 24 h. */
 export const HOURS_PER_SHIFT = 24;
@@ -73,7 +82,12 @@ export function availableDays(req: SolveRequest): Record<UUID, number> {
   return out;
 }
 
-/** Fairness report for every enabled F1/F2/F3 rule in the request. */
+/**
+ * Fairness report for every enabled F1/F2/F3 rule in the request. `ok` uses exactly the
+ * bands the solver enforces (lib/solver/targets.ts), with demand taken from the schedule
+ * itself (so locked and relaxed days count as they are). `target` is the mean ideal count;
+ * with proportional F1 each person's own target follows their availability.
+ */
 export function computeFairness(
   req: SolveRequest,
   stats: Record<UUID, MemberStats>,
@@ -81,35 +95,86 @@ export function computeFairness(
   const t = getTranslator("solver.fairness");
   const out: FairnessResult[] = [];
   const ids = req.members.map((m) => m.id);
-  const avail = availableDays(req);
-  const totalAvail = ids.reduce((sum, id) => sum + (avail[id] ?? 0), 0) || 1;
+  const names = new Map(req.members.map((m) => [m.id, m.name]));
 
   for (const rule of req.rules) {
-    if (rule.templateId !== "F1" && rule.templateId !== "F2" && rule.templateId !== "F3") continue;
-    const key =
-      rule.templateId === "F1" ? "total" : rule.templateId === "F2" ? "weekends" : "holidays";
+    if (!isFairnessTemplate(rule.templateId)) continue;
+    const template = rule.templateId;
+    const key = template === "F1" ? "total" : template === "F2" ? "weekends" : "holidays";
     const actual = Object.fromEntries(ids.map((id) => [id, stats[id]?.[key] ?? 0]));
-    const values = Object.values(actual);
-    const sum = values.reduce((a, b) => a + b, 0);
-    const mean = ids.length ? sum / ids.length : 0;
+    const values = ids.map((id) => actual[id]!);
+    const demand = values.reduce((a, b) => a + b, 0);
     const band = (rule.params as RuleParamsMap["F1"]).band;
-    let ok: boolean;
-    if (rule.templateId === "F1" && (rule.params as RuleParamsMap["F1"]).proportional) {
-      ok = ids.every((id) => Math.abs(actual[id]! - (sum * avail[id]!) / totalAvail) <= band + 0.5);
-    } else {
-      ok = values.length === 0 || Math.max(...values) - Math.min(...values) <= band;
-    }
-    out.push({
+    const proportional =
+      template === "F1" ? (rule.params as RuleParamsMap["F1"]).proportional : false;
+    const base = classTargets(req, template, band, proportional);
+    const targets =
+      template === "F1" && proportional
+        ? proportionalSplit(demand, base.available)
+        : waterFill(demand, base.available);
+    const ok = ids.every((id, p) => {
+      const [lo, hi] = bandBounds(targets[p]!, band);
+      return actual[id]! >= lo && actual[id]! <= hi;
+    });
+    const mean = ids.length ? demand / ids.length : 0;
+    const result: FairnessResult = {
       ruleId: rule.id,
-      label: t(rule.templateId),
+      label: t(template),
       target: Math.round(mean * 10) / 10,
       actual,
       ok,
-    });
+    };
+    const note = fairnessNote(req, template, values, base.available, demand, proportional, names);
+    if (note) result.note = note;
+    out.push(result);
   }
   return out;
 }
 
+/** Why the split isn't perfectly even, in one sentence (or undefined when it is). */
+function fairnessNote(
+  req: SolveRequest,
+  template: FairnessTemplate,
+  values: number[],
+  available: number[],
+  demand: number,
+  proportional: boolean,
+  names: Map<string, string>,
+): string | undefined {
+  if (values.length < 2) return undefined;
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  if (max === min) return undefined;
+  const t = getTranslator("solver.fairness.notes");
+  const ids = req.members.map((m) => m.id);
+  const low = values.map((v, i) => (v === min ? i : -1)).filter((i) => i >= 0);
+  const others = values.filter((v) => v !== min);
+  const lo = Math.min(...others);
+  const hi = Math.max(...others);
+  const othersLabel = lo === hi ? String(lo) : `${lo}–${hi}`;
+  if (low.length === 1) {
+    const i = low[0]!;
+    const needed = req.days.filter((d) => d.required > 0 && inClass(template, d));
+    const marks = req.availability[ids[i]!] ?? {};
+    const unavailable = needed.filter((d) => marks[d.date] === "U").length;
+    // Blame availability only when it's a real share of the class; a 1-day gap from an
+    // uneven split ("365 shifts, 3 people") is explained as such below.
+    const uneven = demand % values.length !== 0 && max - min === 1;
+    if (unavailable > 0 && (!uneven || unavailable >= 0.25 * needed.length))
+      return t("unavailable", {
+        name: names.get(ids[i]!) ?? "",
+        value: min,
+        others: othersLabel,
+        unavailable,
+        total: needed.length,
+        cls: template,
+      });
+  }
+  if (template === "F1" && proportional && new Set(available).size > 1) return t("proportional");
+  if (demand % values.length !== 0 && max - min === 1)
+    return t("uneven", { demand, people: values.length, cls: template });
+  return t("rules");
+}
 /** Number of (date, member) cells that differ between two versions. */
 export function countChangedCells(previous: Assignments | undefined, next: Assignments): number {
   if (!previous) return 0;
