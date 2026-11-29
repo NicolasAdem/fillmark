@@ -58,8 +58,10 @@ test("solve endpoint answers with a contract-shaped schedule", async ({ request 
   expect(bad.status()).toBe(400);
 });
 
-test("health check loads HiGHS inside the production server", async ({ request }) => {
+test("health check loads HiGHS and a solver thread inside the production server", async ({
+  request,
+}) => {
   const res = await request.get("/api/health");
   expect(res.ok()).toBe(true);
-  expect(await res.json()).toMatchObject({ ok: true, highs: "ok" });
+  expect(await res.json()).toMatchObject({ ok: true, highs: "ok", thread: "ok" });
 });
