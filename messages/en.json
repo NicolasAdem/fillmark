@@ -111,6 +111,136 @@
     "emptyBody": "Soon: one brushstroke per vacation, not one click per day.",
     "submit": "Homework done"
   },
+  "painter": {
+    "canvasLabel": "Your {year} calendar",
+    "canvasHelp": "Arrow keys move between days. Space paints. Hold Shift with the arrows to paint a range. Keys 1 to 4 switch brushes.",
+    "monthLabel": "{month} {year}",
+    "day": {
+      "label": "{date}, {state}",
+      "labelHoliday": "{date}, {holiday}, {state}",
+      "today": "{label}, today"
+    },
+    "brushes": {
+      "A": "Available",
+      "PW": "Prefer",
+      "PN": "Prefer not",
+      "U": "Unavailable",
+      "eraser": "Eraser",
+      "hint": "{name}, press {key}"
+    },
+    "toolbar": {
+      "label": "Brushes",
+      "undo": "Undo",
+      "redo": "Redo",
+      "patterns": "Patterns",
+      "brush": "Brush: {name}",
+      "brushSheetTitle": "Pick a brush",
+      "brushSheetBody": "Everything starts Available. Paint the exceptions.",
+      "shortcuts": "1–4 switch brushes · Shift-click paints a range · {mod}Z undoes"
+    },
+    "summary": {
+      "label": "Your year so far",
+      "unavailable": "{count} unavailable",
+      "prefer": "{count} prefer",
+      "preferNot": "{count} prefer not",
+      "pnCounter": "{count}/{max} prefer not"
+    },
+    "save": {
+      "saving": "Saving…",
+      "saved": "Saved",
+      "savedDemo": "Saved in this tab",
+      "savedDemoHint": "Demo mode: changes live in memory until you reload.",
+      "offline": "Offline. Saving when you're back.",
+      "error": "Couldn't save. Trying again in {seconds}s."
+    },
+    "cap": "That's all {max} prefer-not days for {months}. Swap one out, or mark the day Unavailable if you really can't work.",
+    "nudge": {
+      "title": "That's a lot of red. The schedule may struggle. Everything OK?",
+      "body": "{percent} of your year is unavailable. If that's right, no problem: the solver will do what it can."
+    },
+    "empty": {
+      "title": "Your year is a blank canvas.",
+      "body": "Paint the days you can't work."
+    },
+    "coach": {
+      "step": "{n} of {total}",
+      "next": "Next",
+      "done": "Got it",
+      "skip": "Skip",
+      "brushTitle": "Pick a brush",
+      "brushBody": "Red for days you can't work, green for days you'd like, stripes for rather not. Keys 1–4 switch.",
+      "paintTitle": "Drag to paint",
+      "paintBody": "Press and drag across days, weeks, even months. Click a painted day again to clear it.",
+      "paintBodyTouch": "Long-press a day, then drag across the month. Tap a painted day to clear it.",
+      "patternsTitle": "Let patterns do the boring bits",
+      "patternsBody": "Every other Friday, all public holidays or a whole vacation, in one go."
+    },
+    "toast": {
+      "painted": "Painted {count, plural, one {# day} other {# days}} {state}",
+      "cleared": "Cleared {count, plural, one {# day} other {# days}}",
+      "patternRemoved": "Removed {label}"
+    },
+    "pager": {
+      "previous": "Previous month",
+      "next": "Next month",
+      "position": "{index} of 12",
+      "holidays": "Public holidays"
+    },
+    "patterns": {
+      "title": "Patterns",
+      "subtitle": "Paint many days at once. Each pattern becomes a chip you can remove later.",
+      "kinds": {
+        "weekly": "Every week",
+        "biweekly": "Every other week",
+        "range": "Date range",
+        "holidays": "Public holidays",
+        "weekends": "Weekends in a month"
+      },
+      "every": "Every",
+      "from": "From",
+      "to": "To",
+      "starting": "Starting",
+      "dates": "Dates",
+      "datesPlaceholder": "Jul 14 - Aug 2",
+      "datesHint": "Type a range like “Jul 14 - Aug 2”, or pick the days below.",
+      "datesInvalid": "That doesn't look like a date yet. Try “Jul 14 - Aug 2”.",
+      "label": "Label",
+      "labelOptional": "optional",
+      "labelPlaceholder": "Vacation",
+      "month": "Month",
+      "holidaysCount": "{count, plural, =0 {No public holidays on this team's calendar.} one {# public holiday in {year}.} other {# public holidays in {year}.}}",
+      "brush": "Paint with",
+      "apply": "{count, plural, =0 {Nothing to paint} one {Paint # day} other {Paint # days}}",
+      "chipsLabel": "Patterns you've applied",
+      "remove": "Remove {label}",
+      "chip": {
+        "weekly": "Every {weekday}, {range}",
+        "biweekly": "Every other {weekday} from {date}",
+        "range": "{range}",
+        "rangeLabelled": "{label}, {range}",
+        "holidays": "All public holidays",
+        "weekends": "Weekends in {month}"
+      }
+    },
+    "homework": {
+      "submit": "Homework done",
+      "done": "Homework done",
+      "doneHint": "Sent {date}. You can keep editing until the schedule is generated.",
+      "resend": "Send again",
+      "othersPainting": "Nice. {names} {count, plural, one {is} other {are}} still painting.",
+      "everyoneDone": "Nice. That's everyone. The schedule can be generated.",
+      "error": "Couldn't send that. Check your connection and try again."
+    },
+    "locked": {
+      "title": "Your year is locked",
+      "body": "A schedule has been generated from everyone's availability, so painting is closed. Spot a problem? Say so in Review.",
+      "cta": "Go to Review"
+    },
+    "signedOut": {
+      "title": "Sign in to paint your year",
+      "body": "Open the invite link from your email. It signs you in and brings you straight here."
+    }
+  },
   "rules": {
     "title": "Rules & holidays",
     "subtitle": "What fair means for this team. Anyone can tweak; everyone sees what changed.",
