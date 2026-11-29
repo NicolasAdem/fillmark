@@ -5,8 +5,16 @@
  * settings are written by triggers.
  */
 import "server-only";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { Json, ReviewRow, RuleInstanceRow, ScheduleRow, TeamRow } from "@/lib/types";
+import type {
+  HolidayRow,
+  Json,
+  ReviewRow,
+  RuleInstanceRow,
+  ScheduleRow,
+  TeamRow,
+} from "@/lib/types";
 import { DbError, toErrorCode } from "./result";
 import type { Store } from "./store";
 import type { MemberSummary } from "./types";
@@ -331,6 +339,92 @@ export function supabaseStore(): Store {
         .eq("team_id", teamId)
         .order("version", { ascending: true });
       return list(res) as ScheduleRow[];
+    },
+
+    async approvedSchedule(teamId) {
+      const res = await (
+        await sb()
+      )
+        .from("schedules")
+        .select("*")
+        .eq("team_id", teamId)
+        .eq("status", "approved")
+        .order("version", { ascending: false })
+        .limit(1);
+      return (list(res) as ScheduleRow[])[0] ?? null;
+    },
+
+    async rotateFeedToken(memberId) {
+      return check(await (await sb()).rpc("rotate_feed_token", { p_member_id: memberId }));
+    },
+
+    async revokeFeed(memberId) {
+      done(
+        await (
+          await sb()
+        )
+          .from("calendar_feeds")
+          .update({ revoked_at: new Date().toISOString() })
+          .eq("member_id", memberId)
+          .is("revoked_at", null),
+      );
+    },
+
+    async activeFeed(memberId) {
+      const res = await (
+        await sb()
+      )
+        .from("calendar_feeds")
+        .select("created_at")
+        .eq("member_id", memberId)
+        .is("revoked_at", null)
+        .maybeSingle();
+      const row = done(res) as { created_at: string } | null;
+      return row ? { createdAt: row.created_at } : null;
+    },
+
+    async resolveFeed(tokenHash) {
+      // Calendar apps send no session, so this one read uses the service role. It is keyed by
+      // the hash of a secret token and returns only what the feed prints.
+      const admin = createSupabaseAdminClient();
+      const feed = done(
+        await admin
+          .from("calendar_feeds")
+          .select("member_id")
+          .eq("token_hash", tokenHash)
+          .is("revoked_at", null)
+          .maybeSingle(),
+      );
+      if (!feed) return null;
+      const member = done(
+        await admin.from("members").select("id, team_id").eq("id", feed.member_id).maybeSingle(),
+      );
+      if (!member) return null;
+      const [team, members, holidays, schedules] = await Promise.all([
+        admin.from("teams").select("*").eq("id", member.team_id).maybeSingle(),
+        admin
+          .from("members")
+          .select(MEMBER_COLUMNS)
+          .eq("team_id", member.team_id)
+          .order("joined_at"),
+        admin.from("holidays").select("*").eq("team_id", member.team_id).order("date"),
+        admin
+          .from("schedules")
+          .select("*")
+          .eq("team_id", member.team_id)
+          .eq("status", "approved")
+          .order("version", { ascending: false })
+          .limit(1),
+      ]);
+      const teamRow = done(team) as TeamRow | null;
+      if (!teamRow) return null;
+      return {
+        memberId: member.id,
+        team: teamRow,
+        members: list(members) as MemberSummary[],
+        holidays: list(holidays) as HolidayRow[],
+        schedule: (list(schedules) as ScheduleRow[])[0] ?? null,
+      };
     },
 
     async insertSchedule(teamId, row) {

@@ -88,6 +88,18 @@ export interface GenerateSnapshot {
   meId: string | null;
 }
 
+/**
+ * Everything a calendar feed needs, resolved from a feed token's hash. `schedule` is the
+ * latest APPROVED schedule (null until the team approves one); drafts are never exported.
+ */
+export interface FeedBundle {
+  memberId: string;
+  team: TeamRow;
+  members: MemberSummary[];
+  holidays: HolidayRow[];
+  schedule: ScheduleRow | null;
+}
+
 export type { ActivityRow, CoverageOverrideRow, HolidayRow, RuleTemplateId };
 
 /** What a review did to the schedule (the database triggers' result). */
