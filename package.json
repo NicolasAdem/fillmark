@@ -8,8 +8,9 @@
     "node": ">=22.12 <23"
   },
   "scripts": {
+    "predev": "node scripts/build-worker.mjs",
     "dev": "next dev",
-    "build": "next build --webpack",
+    "build": "node scripts/build-worker.mjs && next build --webpack",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
@@ -61,6 +62,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "dotenv": "^18.0.10",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
     "ical.js": "^2.2.1",

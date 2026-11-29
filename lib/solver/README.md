@@ -9,7 +9,7 @@ route allows one solve per team per 10 s (429 `rate_limited` with `retryAfterMs`
 
 - **Local (default): HiGHS WebAssembly** (`highs` npm package), `local.ts`. Inside the
   Next.js server each solve runs in a `worker_thread` created for that request and
-  terminated when it answers (`thread.ts` + `worker.ts`; hard kill at the cap + 3 s), so one
+  terminated when it answers (`thread.ts` + `worker.ts`, bundled to plain `worker-dist/solver-worker.mjs` by `scripts/build-worker.mjs` before `next build`; hard kill at the cap + 3 s), so one
   team's solve never blocks other requests. Not a pool, nothing long-running. If the thread
   can't start, it solves in-process; `SOLVER_THREAD=off` forces in-process. Tests and
   scripts solve in-process. Pure Node, no native binaries. Single-threaded Wasm build,

@@ -6,6 +6,7 @@
  * Not a pool and not a background worker: the thread lives exactly as long as its request.
  */
 import "server-only";
+import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import type { SolveRequest, SolveResponse } from "@/lib/types";
 import { HARD_CAP_S, type LocalOptions } from "./solve";
@@ -27,13 +28,20 @@ export class SolverThreadError extends Error {
   }
 }
 
+/**
+ * A plain ESM file built by scripts/build-worker.mjs (`pnpm build`), outside the webpack
+ * bundle on purpose: bundled worker chunks get paths like `/_next/6853.js` that don't exist
+ * at run time. Built dynamically so the bundler leaves the path alone.
+ */
+function workerFile(): string {
+  const parts = ["worker-dist", "solver-worker.mjs"];
+  return join(/* turbopackIgnore: true */ process.cwd(), ...parts);
+}
+
 export function solveInThread(req: SolveRequest, opts: LocalOptions = {}): Promise<SolveResponse> {
   const capMs = (opts.hardCapS ?? HARD_CAP_S) * 1000 + GRACE_MS;
   return new Promise<SolveResponse>((resolve, reject) => {
-    // The URL form lets the bundler emit the worker as its own entry (next build).
-    const worker = new Worker(new URL("./worker.ts", import.meta.url), {
-      workerData: { req, opts },
-    });
+    const worker = new Worker(workerFile(), { workerData: { req, opts } });
     let settled = false;
     const finish = (fn: () => void) => {
       if (settled) return;

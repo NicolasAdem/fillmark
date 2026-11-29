@@ -77,6 +77,9 @@ const nextConfig = {
   // HiGHS ships a .wasm next to its loader; keep it in node_modules. lib/solver/highs.ts
   // also reads the .wasm from disk, so the solver works even if this is ignored.
   serverExternalPackages: ["highs"],
+  // The solver worker thread is a plain file built by scripts/build-worker.mjs (webpack can't
+  // address worker chunks at run time); make sure the traced server output ships it.
+  outputFileTracingIncludes: { "/*": ["./worker-dist/solver-worker.mjs"] },
   poweredByHeader: false,
   reactStrictMode: true,
   // Inline the (small, ~15 KB gzipped) stylesheet into the HTML: no render-blocking CSS

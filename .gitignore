@@ -4,6 +4,7 @@ node_modules/
 
 # next
 .next/
+worker-dist/
 out/
 next-env.d.ts
 *.tsbuildinfo

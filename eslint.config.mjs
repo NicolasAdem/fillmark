@@ -7,6 +7,7 @@ export default defineConfig([
   ...nextTs,
   globalIgnores([
     ".next/**",
+    "worker-dist/**",
     "out/**",
     "build/**",
     "coverage/**",
