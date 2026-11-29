@@ -15,6 +15,7 @@ import type {
   RuleInstanceRow,
   ScheduleRow,
   TeamRow,
+  WaitlistRow,
 } from "@/lib/types";
 
 /** Interfaces -> type literals (supabase-js requires index-signature-compatible rows). */
@@ -55,6 +56,8 @@ export type Database = {
       availability: Table<AvailabilityRow, AvailabilityRow>;
       holidays: Table<HolidayRow, Optional<HolidayRow, "enabled">>;
       coverage_overrides: Table<CoverageOverrideRow, CoverageOverrideRow>;
+      /** Service role only (no client privileges, RLS on with no policies). */
+      waitlist: Table<WaitlistRow, Optional<WaitlistRow, "id" | "source" | "created_at">, never>;
       rule_instances: Table<RuleInstanceRow, Optional<RuleInstanceRow, "id" | "enabled" | "hard">>;
       schedules: Table<
         ScheduleRow,
@@ -142,4 +145,6 @@ export type DbErrorCode =
   | "not_your_homework"
   | "schedule_closed"
   | "wrong_team"
-  | "team_full";
+  | "team_full"
+  /** v1.2: availability or homework changed while the team isn't collecting. */
+  | "team_locked";

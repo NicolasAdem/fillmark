@@ -1,8 +1,7 @@
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { GeistMono, GeistSans } from "./fonts";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -13,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t("title"), template: "%s · Fillmark" },
     description: t("description"),
     applicationName: "Fillmark",
-    // Brand assets live in public/brand (landing agent).
+    // Brand assets live in public/brand.
     icons: {
       icon: [
         { url: "/brand/favicon.svg", type: "image/svg+xml" },

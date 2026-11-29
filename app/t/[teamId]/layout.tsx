@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { ChangesBanner } from "@/components/review/changes-banner";
 import { AppShell } from "@/components/team/app-shell";
+import { AppProviders } from "@/components/ui/app-providers";
 import { getStore } from "@/lib/data/store";
 import { getTeamShell } from "@/lib/data/team";
 
@@ -21,9 +22,11 @@ export default async function TeamLayout({
     notFound();
   }
   return (
-    <AppShell team={shell.team} members={shell.members} demo={shell.demo} local={shell.local}>
-      <ChangesBanner teamId={teamId} members={shell.members} />
-      {children}
-    </AppShell>
+    <AppProviders>
+      <AppShell team={shell.team} members={shell.members} demo={shell.demo} local={shell.local}>
+        <ChangesBanner teamId={teamId} members={shell.members} />
+        {children}
+      </AppShell>
+    </AppProviders>
   );
 }

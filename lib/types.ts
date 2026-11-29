@@ -243,6 +243,18 @@ export interface CalendarFeedRow {
   revoked_at: Timestamp | null;
 }
 
+/**
+ * v1.2: the landing page's "Pro for bigger teams" list (migration
+ * 20261129120000_landing_waitlist.sql). Server-only: the service role writes it, nobody reads
+ * it from a client. One row per address, case-insensitively.
+ */
+export interface WaitlistRow {
+  id: number;
+  email: string;
+  source: string;
+  created_at: Timestamp;
+}
+
 /** Activity actions written by database triggers (and a few by the app). */
 export type ActivityAction =
   | "team.created"
@@ -405,7 +417,14 @@ export interface SolveResponse {
 
 /** Error body returned by /api/solve with HTTP 400/401/413/429/500. */
 export interface SolveErrorResponse {
-  error: "invalid_request" | "unauthorized" | "too_large" | "rate_limited" | "solver_failed";
+  /** v1.2: `forbidden` (403) = signed in, but not a member of the team in `SOLVE_TEAM_HEADER`. */
+  error:
+    | "invalid_request"
+    | "unauthorized"
+    | "forbidden"
+    | "too_large"
+    | "rate_limited"
+    | "solver_failed";
   issues?: ValidationIssue[];
   message?: string;
   /** rate_limited only: wait this long before the next solve (also the Retry-After header). */

@@ -1,6 +1,5 @@
 "use server";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -45,10 +44,9 @@ export async function joinWaitlist(
   }
 
   try {
-    // The `waitlist` table isn't in the generated Database type (foundation owns it), so use
-    // the client untyped.
-    const db = createSupabaseAdminClient() as unknown as SupabaseClient;
-    const { error } = await db.from("waitlist").insert({ email, source: "landing" });
+    const { error } = await createSupabaseAdminClient()
+      .from("waitlist")
+      .insert({ email, source: "landing" });
     // 23505 = already on the list. Same friendly answer; no hint whether an address is known.
     if (error && error.code !== "23505") throw error;
     return { status: "success" };

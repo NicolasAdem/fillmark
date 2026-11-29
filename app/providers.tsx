@@ -1,18 +1,16 @@
 "use client";
 
-import { MotionConfig } from "motion/react";
 import { ThemeProvider } from "next-themes";
 import * as React from "react";
-import { Toaster } from "@/components/ui/toast";
 
+/**
+ * Root providers: the theme only. Motion and toasts live in `AppProviders`
+ * (components/ui/app-providers.tsx), mounted by the team and create-team layouts.
+ */
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-      {/* Framer Motion honours prefers-reduced-motion everywhere. */}
-      <MotionConfig reducedMotion="user" transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
-        {children}
-        <Toaster />
-      </MotionConfig>
+      {children}
     </ThemeProvider>
   );
 }

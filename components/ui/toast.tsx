@@ -24,14 +24,14 @@ const OFFSETS: Record<ToastPosition, { desktop: number; mobile: number }> = {
 export interface ToasterProps {
   /**
    * A separate lane: toasts reach it with `toast(msg, { toasterId: id })`. Omit for the
-   * app's main toaster (mounted once in app/providers.tsx).
+   * app's main toaster (mounted once by `AppProviders`).
    */
   id?: string;
   position?: ToastPosition;
   visibleToasts?: number;
 }
 
-/** The app toaster. Mount once (app/providers.tsx); pages may add a lane with `id`. */
+/** The app toaster. Mounted once by `AppProviders`; pages may add a lane with `id`. */
 export function Toaster({ id, position = "default", visibleToasts }: ToasterProps = {}) {
   const { resolvedTheme } = useTheme();
   const offset = OFFSETS[position];
