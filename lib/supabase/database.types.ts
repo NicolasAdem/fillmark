@@ -7,6 +7,7 @@ import type {
   ActivityRow,
   AvailabilityRow,
   CalendarFeedRow,
+  CoverageOverrideRow,
   HolidayRow,
   MemberRow,
   PersonColor,
@@ -53,6 +54,7 @@ export type Database = {
       >;
       availability: Table<AvailabilityRow, AvailabilityRow>;
       holidays: Table<HolidayRow, Optional<HolidayRow, "enabled">>;
+      coverage_overrides: Table<CoverageOverrideRow, CoverageOverrideRow>;
       rule_instances: Table<RuleInstanceRow, Optional<RuleInstanceRow, "id" | "enabled" | "hard">>;
       schedules: Table<
         ScheduleRow,

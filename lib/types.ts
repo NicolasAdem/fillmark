@@ -178,6 +178,16 @@ export interface HolidayRow {
   enabled: boolean;
 }
 
+/**
+ * People needed on one date, overriding `teams.coverage_*` for that day (contract v1.1).
+ * `days[].required` in the solve request is the override when there is one.
+ */
+export interface CoverageOverrideRow {
+  team_id: UUID;
+  date: ISODate;
+  required: number;
+}
+
 export interface RuleInstanceRow<T extends RuleTemplateId = RuleTemplateId> {
   id: UUID;
   team_id: UUID;
@@ -207,6 +217,8 @@ export interface ScheduleRow {
 export interface RulesSnapshot {
   rules: SolveRule[];
   coverage: { weekday: number; weekend: number; holiday: number };
+  /** Per-date coverage overrides in force (v1.1; absent on older schedules = none). */
+  coverageOverrides?: Array<{ date: ISODate; required: number }>;
   holidays: Array<{ date: ISODate; name: string }>;
   solveStatus: SolveStatus;
   brokenRules?: BrokenRule[];
@@ -352,6 +364,7 @@ export type ConflictPatch =
       hard?: boolean;
       params?: Partial<Record<string, Json>>;
     }
+  /** Applied as per-date `coverage_overrides` (v1.1), not by changing teams.coverage_*. */
   | { kind: "coverage"; dates: ISODate[]; required: number }
   | { kind: "holiday"; date: ISODate; enabled: boolean }
   | { kind: "availability"; memberId: UUID; dates: ISODate[]; state: PaintState };
@@ -390,12 +403,20 @@ export interface SolveResponse {
   solveMs: number;
 }
 
-/** Error body returned by /api/solve with HTTP 400/401/413/500. */
+/** Error body returned by /api/solve with HTTP 400/401/413/429/500. */
 export interface SolveErrorResponse {
-  error: "invalid_request" | "unauthorized" | "too_large" | "solver_failed";
+  error: "invalid_request" | "unauthorized" | "too_large" | "rate_limited" | "solver_failed";
   issues?: ValidationIssue[];
   message?: string;
+  /** rate_limited only: wait this long before the next solve (also the Retry-After header). */
+  retryAfterMs?: number;
 }
+
+/**
+ * Request header carrying the team id on POST /api/solve (the body is team-agnostic). The
+ * route keys its one-solve-per-team rate limit on it.
+ */
+export const SOLVE_TEAM_HEADER = "x-fillmark-team";
 
 export interface ValidationIssue {
   /** JSON pointer-ish path, e.g. "/days/3/date". */
@@ -411,8 +432,8 @@ export const LIMITS = {
   minMembers: 2,
   maxMembers: 15,
   maxCoverage: 15,
-  /** Hard ceiling for one solve; Hostinger kills requests at 120 s. */
-  solveTimeLimitMs: 60_000,
+  /** Hard ceiling for one solve; Hostinger kills requests at 120 s, we stay far below. */
+  solveTimeLimitMs: 15_000,
   minYear: 2024,
   maxYear: 2100,
 } as const;

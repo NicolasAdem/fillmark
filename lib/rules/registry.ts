@@ -56,9 +56,16 @@ export type ParamSpec =
  * - "hard": a hard constraint. Can't be made soft in the UI.
  * - "soft": an objective term ("ideally"). Can't be made hard.
  * - "band+soft": the band is hard when `hard` is true; the solver also minimises spread
- *   inside the band as a soft objective. The UI may offer a hard/soft switch.
+ *   inside the band as a soft objective. The UI offers a Strict / Ideally switch.
+ * - "either" (v1.1): a constraint when `hard` is true, an objective term when false
+ *   (S2, S5). `defaultHard` says which; the UI offers a Strict / Ideally switch.
  */
-export type Hardness = "hard" | "soft" | "band+soft";
+export type Hardness = "hard" | "soft" | "band+soft" | "either";
+
+/** Can people choose Strict (hard) or Ideally (soft) for this template? */
+export function canChooseHardness(template: Pick<RuleTemplate, "hardness">): boolean {
+  return template.hardness === "band+soft" || template.hardness === "either";
+}
 
 export type RuleCategory =
   "coverage" | "fairness" | "rest" | "people" | "preferences" | "stability";
@@ -158,7 +165,7 @@ export const RULE_TEMPLATES: { [T in RuleTemplateId]: RuleTemplate<T> } = {
     id: "S2",
     category: "rest",
     icon: "BedDouble",
-    hardness: "soft",
+    hardness: "either",
     defaultHard: false,
     defaultEnabled: true,
     alwaysOn: false,
@@ -171,7 +178,7 @@ export const RULE_TEMPLATES: { [T in RuleTemplateId]: RuleTemplate<T> } = {
     id: "S5",
     category: "rest",
     icon: "CalendarOff",
-    hardness: "soft",
+    hardness: "either",
     defaultHard: false,
     defaultEnabled: true,
     alwaysOn: false,

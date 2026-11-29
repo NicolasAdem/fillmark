@@ -3,6 +3,7 @@
   "$id": "https://fillmark.ai/schemas/solver-contract.json",
   "title": "Fillmark solve contract",
   "description": "POST /api/solve. Mirrors SolveRequest / SolveResponse in lib/types.ts. Do not edit in feature branches.",
+  "$comment": "Contract version 1.1 (docs/SPEC.md \u00a74).",
   "$defs": {
     "ISODate": {
       "type": "string",
@@ -868,6 +869,40 @@
         "changedCells",
         "solveMs"
       ],
+      "additionalProperties": false
+    },
+    "SolveErrorResponse": {
+      "description": "Error body of POST /api/solve (HTTP 400 invalid_request, 401 unauthorized, 413 too_large, 429 rate_limited with a Retry-After header, 500 solver_failed). The team id travels in the x-fillmark-team request header.",
+      "type": "object",
+      "properties": {
+        "error": {
+          "enum": ["invalid_request", "unauthorized", "too_large", "rate_limited", "solver_failed"]
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": ["path", "message"],
+            "additionalProperties": false
+          }
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryAfterMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["error"],
       "additionalProperties": false
     }
   }

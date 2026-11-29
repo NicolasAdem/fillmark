@@ -7,6 +7,7 @@ import type {
   Assignments,
   AvailabilityMap,
   AvailabilityRow,
+  CoverageOverrideRow,
   HolidayRow,
   ISODate,
   MemberRow,
@@ -25,25 +26,35 @@ export interface BuildSolveRequestInput {
   availability: AvailabilityRow[];
   holidays: Pick<HolidayRow, "date" | "name" | "enabled">[];
   rules: RuleInstanceRow[];
+  /** Per-date "people needed" that beat the team's numbers (v1.1). */
+  coverageOverrides?: Pick<CoverageOverrideRow, "date" | "required">[];
   previous?: Assignments;
   /** Usually yesterday, when ST1.lockPast is on and a previous version exists. */
   lockedUntil?: ISODate;
   weights?: SolveWeights;
 }
 
+/**
+ * One entry per day of the year. `required`: the date's coverage override if there is one,
+ * else the team's number for that kind of day (holiday > weekend > weekday).
+ */
 export function buildDays(
   team: BuildSolveRequestInput["team"],
   holidays: BuildSolveRequestInput["holidays"],
+  overrides: BuildSolveRequestInput["coverageOverrides"] = [],
 ): SolveDay[] {
   const holidayByDate = new Map(holidays.filter((h) => h.enabled).map((h) => [h.date, h.name]));
+  const overrideByDate = new Map(overrides.map((o) => [o.date, o.required]));
   return datesOfYear(team.year).map((date) => {
     const holidayName = holidayByDate.get(date);
     const weekend = isWeekend(date);
-    const required = holidayName
-      ? team.coverage_holiday
-      : weekend
-        ? team.coverage_weekend
-        : team.coverage_weekday;
+    const required =
+      overrideByDate.get(date) ??
+      (holidayName
+        ? team.coverage_holiday
+        : weekend
+          ? team.coverage_weekend
+          : team.coverage_weekday);
     return holidayName
       ? { date, required, isWeekend: weekend, holidayName }
       : { date, required, isWeekend: weekend };
@@ -61,13 +72,26 @@ export function buildSolveRequest(input: BuildSolveRequestInput): SolveRequest {
 
   const req: SolveRequest = {
     year: input.team.year,
-    days: buildDays(input.team, input.holidays),
+    days: buildDays(input.team, input.holidays, input.coverageOverrides),
     // v1: members.fte does not exist yet; everyone is full-time.
     members: input.members.map((m) => ({ id: m.id, name: m.name, fte: 1 })),
     availability,
     rules: input.rules
       .filter((r) => r.enabled)
-      .map((r) => ({ id: r.id, templateId: r.template_id, params: r.params, hard: r.hard })),
+      .map((r) => ({
+        id: r.id,
+        templateId: r.template_id,
+        // The team columns are the source of truth for C1's numbers (SPEC 5.2).
+        params:
+          r.template_id === "C1"
+            ? {
+                weekday: input.team.coverage_weekday,
+                weekend: input.team.coverage_weekend,
+                holiday: input.team.coverage_holiday,
+              }
+            : r.params,
+        hard: r.hard,
+      })) as SolveRequest["rules"],
     weights: input.weights ?? DEFAULT_WEIGHTS,
   };
   if (input.previous) req.previous = input.previous;

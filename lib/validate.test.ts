@@ -143,3 +143,16 @@ describe("registry <-> JSON Schema", () => {
     }
   });
 });
+
+describe("SolveErrorResponse (v1.1)", () => {
+  it("accepts rate_limited with a retry hint and rejects unknown codes", () => {
+    expect(
+      validateDef("SolveErrorResponse", {
+        error: "rate_limited",
+        message: "One schedule at a time.",
+        retryAfterMs: 4000,
+      }).ok,
+    ).toBe(true);
+    expect(validateDef("SolveErrorResponse", { error: "busy" }).ok).toBe(false);
+  });
+});

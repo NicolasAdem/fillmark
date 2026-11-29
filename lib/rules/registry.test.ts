@@ -3,6 +3,7 @@ import messages from "@/messages/en.json";
 import { RULE_TEMPLATE_IDS } from "@/lib/types";
 import { validateDef } from "@/lib/validate";
 import {
+  canChooseHardness,
   defaultParams,
   defaultRuleInstances,
   messageKey,
@@ -81,5 +82,15 @@ describe("rule registry", () => {
     expect(normalizeParams("S1", { maxInARow: 99, junk: true })).toEqual({ maxInARow: 14 });
     expect(normalizeParams("A3", { weight: "3" })).toEqual({ weight: 3, maxPerMonth: 6 });
     expect(normalizeParams("F1", { band: 2.6 })).toEqual({ band: 3, proportional: true });
+  });
+
+  it("S2 and S5 may be Strict, default Ideally (v1.1)", () => {
+    for (const id of ["S2", "S5"] as const) {
+      expect(RULE_TEMPLATES[id].hardness).toBe("either");
+      expect(RULE_TEMPLATES[id].defaultHard).toBe(false);
+      expect(canChooseHardness(RULE_TEMPLATES[id])).toBe(true);
+    }
+    const choosable = RULE_TEMPLATE_LIST.filter(canChooseHardness).map((t) => t.id);
+    expect(choosable).toEqual(["F1", "F2", "F3", "S2", "S5"]);
   });
 });

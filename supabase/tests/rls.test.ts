@@ -269,6 +269,60 @@ describe("migration + RLS", () => {
     expect(JSON.stringify(log)).not.toContain(hashToken(benToken));
   });
 
+  it("coverage overrides: any member edits them, outsiders can't, changes are logged", async () => {
+    await as(users.ben, async () => {
+      await q(
+        "insert into public.coverage_overrides (team_id, date, required) values ($1, '2027-12-31', 0)",
+        [teamId],
+      );
+      await q(
+        "update public.coverage_overrides set required = 2 where team_id = $1 and date = '2027-12-31'",
+        [teamId],
+      );
+    });
+    await expect(
+      as(users.ben, () =>
+        q(
+          "insert into public.coverage_overrides (team_id, date, required) values ($1, '2027-01-01', 99)",
+          [teamId],
+        ),
+      ),
+    ).rejects.toThrow(/check constraint/);
+    expect(
+      await as(users.zed, () =>
+        q("select * from public.coverage_overrides where team_id = $1", [teamId]),
+      ),
+    ).toEqual([]);
+    await expect(
+      as(users.zed, () =>
+        q(
+          "insert into public.coverage_overrides (team_id, date, required) values ($1, '2027-01-02', 1)",
+          [teamId],
+        ),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await as(users.anna, () =>
+      q("delete from public.coverage_overrides where team_id = $1", [teamId]),
+    );
+    const log = await as(users.anna, () =>
+      q<{ action: string; member_id: string; details: Record<string, unknown> }>(
+        "select action, member_id, details from public.activity where team_id = $1 and action like 'coverage.%' order by id",
+        [teamId],
+      ),
+    );
+    expect(log.map((r) => r.action)).toEqual([
+      "coverage.added",
+      "coverage.updated",
+      "coverage.removed",
+    ]);
+    expect(log[0]!.member_id).toBe(benMember);
+    expect(log[1]!.details).toEqual({
+      key: "2027-12-31",
+      changed: { required: { from: 0, to: 2 } },
+    });
+    expect(log[2]!.member_id).toBe(annaMember);
+  });
+
   it("schedules get versions; reviews need comments; all approvals finalise", async () => {
     const v1 = await as(users.anna, () =>
       one<{ id: string; version: number }>(

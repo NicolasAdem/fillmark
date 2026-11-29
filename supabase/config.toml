@@ -36,7 +36,7 @@ enable_confirmations = false
 double_confirm_changes = true
 # Passwordless: one email carries both the magic link and the 6-digit code.
 otp_length = 6
-otp_expiry = 3600
+otp_expiry = 900
 max_frequency = "30s"
 
 [auth.email.template.magic_link]
