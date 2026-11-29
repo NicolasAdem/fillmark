@@ -495,15 +495,68 @@
     "fairness": {
       "F1": "Total days",
       "F2": "Weekend days",
-      "F3": "Public holidays"
+      "F3": "Public holidays",
+      "notes": {
+        "unavailable": "{name} has {value}, others {others}: {name} is unavailable on {unavailable} of {total} {cls, select, F2 {weekend days} F3 {public holidays} other {days}}.",
+        "uneven": "{demand} {cls, select, F2 {weekend shifts} F3 {holiday shifts} other {shifts}} don't split evenly between {people} people.",
+        "proportional": "Targets follow availability: people who are free more often get more days.",
+        "rules": "Other rules (rest, fixed days, people who can't share a day) shift the split."
+      }
     },
     "conflicts": {
       "notEnoughPeople": "On {date}, {available, plural, =0 {nobody is free} one {only # person is free} other {only # people are free}}, but {required, plural, one {# is} other {# are}} needed.",
-      "nobodyAvailable": "{name} is unavailable every single day. Even superheroes take one shift."
+      "notEnoughPeopleMany": "On {count} days from {start} to {end}, fewer people are free than are needed. The tightest is {date}: {available, plural, =0 {nobody is free} one {only # person is free} other {only # people are free}}, and {required, plural, one {# is} other {# are}} needed.",
+      "nobodyAvailable": "{name} is unavailable on every day, so they can't take any shifts.",
+      "capacityWindow": "From {start} to {end}, {demand, plural, one {# shift is} other {# shifts are}} needed, but the people free then can cover at most {capacity} under the current rules.",
+      "capacityYear": "The schedule needs {demand, plural, one {# shift} other {# shifts}}, but the team can cover at most {capacity} under the current rules.",
+      "restExact": "With {people} people, {required, plural, one {# person} other {# people}} needed per day and {rest, plural, one {# rest day} other {# rest days}} after each shift, everyone has to work exactly every {cycle, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} day. {unavailable, plural, =0 {Any day off breaks the pattern.} one {# day marked unavailable breaks the pattern.} other {# days marked unavailable break the pattern.}}",
+      "restTooTight": "With {people} people, {required, plural, one {# person} other {# people}} needed per day and {rest, plural, one {# rest day} other {# rest days}} after each shift, the team can cover at most {capacity} of the {demand} shifts.",
+      "restClash": "{name} can't always get {rest, plural, one {# rest day} other {# rest days}} after a shift: around {dateList}, too few others are free to cover.",
+      "tooManyInARow": "{name} has to work {days} days in a row from {date}, because too few others are free then. At most {max, plural, one {# day} other {# days}} in a row are allowed.",
+      "backToBackWeekends": "{name} has to work back-to-back weekends around {dateList}, because too few others are free those weekends.",
+      "fixedTooMany": "{names} always work {weekday}s, but only {required, plural, one {# person is} other {# people are}} needed then.",
+      "fixedApart": "{names} both always work {weekday}s, but they can never work the same day.",
+      "fixedUnavailable": "{name} always works {weekday}s but is unavailable on {count, plural, one {# of them} other {# of them}} ({dateList}). Those days are skipped.",
+      "fixedInARow": "{name}'s fixed days fall too close together around {date}: the rest rules allow at most {max, plural, one {# day} other {# days}} in a row.",
+      "fixedOverBand": "{name}'s fixed {weekday}s add up to {count} days, more than the {max} that {label} allows.",
+      "fixedClash": "{name} always works {weekday}s, but around {dateList} that can't hold together with the other rules.",
+      "pairApart": "{names} can never work the same day, but around {dateList} too few others are free to keep them apart.",
+      "bandClash": "{label} can't stay within {band} of the target for {name}: the other rules leave {name} with {actual} against a target of {target}.",
+      "unavailableNeeded": "To keep every other rule, {name} would have to work on {dateList}, which {count, plural, one {is} other {are}} marked unavailable.",
+      "preferNotOverCap": "{name} marked {count} prefer-not days in {month}. Only the first {max} count; the rest are treated as available.",
+      "rulesClash": "On {dateList}, the rules leave too few people who can work."
     },
     "fixes": {
-      "lowerCoverage": "Need {required, plural, =0 {nobody} one {# person} other {# people}} on {date}"
+      "lowerCoverage": "Need {required, plural, =0 {nobody} one {# person} other {# people}} on {date}",
+      "lowerCoverageMany": "Need {required, plural, =0 {nobody} one {# person} other {# people}} on {count, plural, one {that day} other {those # days}}",
+      "markAvailable": "Ask {name} to be available on {date}",
+      "markAvailableMany": "Ask {name} to be available on {count, plural, one {that day} other {those # days}}",
+      "disableHoliday": "Treat {holiday} as a normal day",
+      "restAsPreference": "Make rest days a preference, not a rule",
+      "fewerRestDays": "Lower rest days to {rest}",
+      "allowMoreInARow": "Allow {max} days in a row",
+      "backToBackAsPreference": "Allow back-to-back weekends when needed",
+      "dropFixedDay": "Drop {name}'s fixed {weekday}",
+      "dropPair": "Let {names} share days",
+      "widenBand": "Allow a difference of {band}",
+      "bandAsPreference": "Make {label} a preference, not a rule",
+      "proportionalTargets": "Base targets on each person's availability",
+      "raisePreferNotCap": "Allow {max} prefer-not days per month"
     },
+    "broken": {
+      "coverage": "The number of people scheduled differs from what's needed on {dateList}.",
+      "unavailable": "{name} is scheduled on {dateList} while unavailable.",
+      "S1": "{name} works more than {max, plural, one {# day} other {# days}} in a row around {dateList}.",
+      "S2": "{name} gets fewer than {rest, plural, one {# rest day} other {# rest days}} after a shift around {dateList}.",
+      "S5": "{name} works back-to-back weekends around {dateList}.",
+      "W4": "{name} doesn't work the fixed {weekday} on {dateList}.",
+      "P1": "{names} work the same day on {dateList}.",
+      "band": "{label}: {name} has {actual}, outside the allowed {lo} to {hi}."
+    },
+    "common": {
+      "more": "{count} more"
+    },
+    "rateLimited": "One schedule at a time: try again in {seconds, plural, one {# second} other {# seconds}}.",
     "stub": "Placeholder schedule (round-robin). The real solver is on its way."
   },
   "emails": {
