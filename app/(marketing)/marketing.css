@@ -1,0 +1,39 @@
+/* Marketing-only styles: smooth anchors and scroll reveals (150-250 ms, reduced-motion safe). */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 4rem;
+}
+
+[data-reveal] {
+  transition:
+    opacity 250ms var(--ease-out) var(--reveal-delay, 0ms),
+    transform 250ms var(--ease-out) var(--reveal-delay, 0ms);
+}
+[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  [data-reveal="hidden"] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* FAQ: native <details>, no JavaScript. */
+.faq summary {
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq details[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+.faq-chevron {
+  transition: transform 200ms var(--ease-out);
+}
