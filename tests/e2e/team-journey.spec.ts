@@ -53,6 +53,19 @@ test("create a team, invite two people, join, set a rule and generate", async ({
     page.getByTestId("rule-S1").getByRole("spinbutton", { name: "Days in a row" }),
   ).toHaveValue("2");
 
+  // Rest days (S2) can be Strict since contract 1.1; it starts as Ideally.
+  const s2 = page.getByTestId("rule-S2");
+  await expect(s2.getByRole("radio", { name: "Ideally" })).toHaveAttribute("aria-checked", "true");
+  await s2.getByRole("radio", { name: "Strict" }).click();
+  await expect(page.getByTestId("save-state")).toContainText("All changes saved");
+  await page.reload();
+  await expect(page.getByTestId("rule-S2").getByRole("radio", { name: "Strict" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await page.getByTestId("rule-S2").getByRole("radio", { name: "Ideally" }).click();
+  await expect(page.getByTestId("save-state")).toContainText("All changes saved");
+
   // 4. Generate early (nobody has pressed "Homework done"): confirm, wait, land on the schedule.
   await page.goto(teamUrl);
   await expect(page.getByTestId("status-Ben")).toHaveText(/Still painting/);
