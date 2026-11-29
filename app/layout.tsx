@@ -13,6 +13,21 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t("title"), template: "%s · Fillmark" },
     description: t("description"),
     applicationName: "Fillmark",
+    // Brand assets live in public/brand (landing agent).
+    icons: {
+      icon: [
+        { url: "/brand/favicon.svg", type: "image/svg+xml" },
+        { url: "/brand/favicon.ico", sizes: "48x48" },
+        { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+      ],
+      apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180" }],
+    },
+    openGraph: {
+      type: "website",
+      siteName: "Fillmark",
+      images: [{ url: "/brand/og.png", width: 1200, height: 630 }],
+    },
+    twitter: { card: "summary_large_image", images: ["/brand/og.png"] },
   };
 }
 

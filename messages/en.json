@@ -76,14 +76,6 @@
     "localBanner": "Local mode: data lives in memory and sign-in is simulated. Connect Supabase to keep it.",
     "settings": "Team settings"
   },
-  "landing": {
-    "eyebrow": "For on-call rotas, clinics and small teams",
-    "title": "A whole year of shifts. Fair, and done by Friday.",
-    "body": "Everyone paints the days they can and can't work. Fillmark balances weekends, holidays and preferences so nobody has to be the person who makes the rota.",
-    "cta": "Create your team",
-    "secondaryCta": "See a sample team",
-    "placeholder": "The full landing page is on its way."
-  },
   "newTeam": {
     "title": "Start a team",
     "subtitle": "Two minutes now saves a year of spreadsheet diplomacy.",
@@ -1299,6 +1291,316 @@
       "legendNote": "★ public holiday.",
       "footer": "Fillmark · {origin}",
       "sample": "Sample schedule from the demo team, for trying out printing."
+    }
+  },
+  "marketing": {
+    "meta": {
+      "title": "Fillmark: the fair on-call schedule your whole team signs off on",
+      "description": "Fillmark builds a fair yearly call schedule for small teams. Everyone marks their year, a constraint solver balances holidays, weekends and workload, and the team approves together. Free for small teams.",
+      "ogAlt": "Fillmark · The fair schedule your whole team signs off on",
+      "keywords": "fair on-call schedule, yearly call schedule generator, on-call rota for small teams, shift scheduling, call pool schedule"
+    },
+    "skip": "Skip to content",
+    "nav": {
+      "label": "Main",
+      "howItWorks": "How it works",
+      "fairness": "Fairness",
+      "pricing": "Pricing",
+      "faq": "FAQ",
+      "cta": "Create your team"
+    },
+    "hero": {
+      "title": "The fair schedule your whole team signs off on.",
+      "subline": "Everyone marks their year. Fillmark balances the holidays, weekends and workload. Nobody gets Christmas twice.",
+      "cta": "Create your team, free",
+      "secondary": "See how it works",
+      "note": "Free for small teams. No card. Two minutes to start."
+    },
+    "demo": {
+      "label": "A year of days gets painted with who can and can't work, then turns into a balanced schedule with a fairness receipt that ticks to fair.",
+      "stage1": "Everyone paints their year",
+      "stage2": "Fillmark balances it",
+      "stage3": "Fair, in writing",
+      "legendUnavailable": "Can't",
+      "legendPrefer": "Would love to",
+      "legendPreferNot": "Rather not",
+      "receiptTitle": "Fairness receipt",
+      "rowTotal": "Total days",
+      "rowWeekends": "Weekends",
+      "rowHolidays": "Public holidays",
+      "rowNos": "Every “can't” respected",
+      "within": "within 1",
+      "all": "all",
+      "fair": "Fair",
+      "people": "Anna, Ben and Chloé"
+    },
+    "steps": {
+      "eyebrow": "How it works",
+      "title": "Three steps. One of them involves confetti.",
+      "items": {
+        "rules": {
+          "title": "Set the rules",
+          "body": "Pick the year, your country and how many people you need each day. Choose what fair means for your team: equal weekends, a day of rest after a shift, never two on the same day."
+        },
+        "paint": {
+          "title": "Everyone paints their year",
+          "body": "Each person marks the days they can't work, would love to, or would rather not. A single email link is enough. No accounts, no passwords."
+        },
+        "approve": {
+          "title": "Approve together",
+          "body": "Fillmark builds the schedule and shows its working. Everyone reads it, and when the last person approves, it's final. Cue the confetti."
+        }
+      },
+      "ill": {
+        "ruleOne": "Max days in a row",
+        "ruleTwo": "Weekends",
+        "ruleThree": "Same day",
+        "paintMonth": "March",
+        "approveDone": "Approved by all 3"
+      },
+      "sample": "See a sample team"
+    },
+    "fairness": {
+      "eyebrow": "Fairness",
+      "title": "Fair means you can check.",
+      "body": "Every schedule comes with a receipt. It counts days, weekends and holidays for each person, compares them with the rules you chose, and says plainly whether the schedule is fair.",
+      "solver": "Built by a constraint solver. Same inputs, same schedule. No AI guesswork.",
+      "points": {
+        "one": "Hard rules are never broken. If they can't all be kept, Fillmark says which ones clash.",
+        "two": "Part of the year off? Targets scale to who is actually available.",
+        "three": "Change a rule and rerun it. Days already worked stay put."
+      },
+      "receipt": {
+        "title": "Fairness receipt",
+        "sample": "Sample team, 2027",
+        "rowTotal": "Total days",
+        "rowWeekends": "Weekend days",
+        "rowHolidays": "Public holidays",
+        "rowRest": "Max days in a row",
+        "target": "Target: within 1",
+        "targetRest": "Target: 1",
+        "prefs": "Preferences honoured",
+        "prefsValue": "94%",
+        "hard": "Hard rules broken",
+        "hardValue": "0",
+        "verdict": "Fair",
+        "verdictNote": "Every rule met. Solved in 3 seconds.",
+        "ok": "Met"
+      }
+    },
+    "pain": {
+      "eyebrow": "The usual way",
+      "title": "The most debated document in your department, settled in an afternoon.",
+      "body": "Every year someone volunteers to build the rota. It takes weeks, it's never quite fair, and everyone knows it.",
+      "before": {
+        "title": "Spreadsheet and group chat",
+        "items": {
+          "one": "One person spends weekends building it",
+          "two": "“Who has Christmas this time?” in 14 messages",
+          "three": "Swaps negotiated one favour at a time",
+          "four": "Nobody can prove it's fair"
+        }
+      },
+      "after": {
+        "title": "Fillmark",
+        "items": {
+          "one": "Everyone marks their own year in minutes",
+          "two": "Holidays shared out by the numbers",
+          "three": "One schedule, approved by everyone",
+          "four": "A receipt that shows it's fair"
+        }
+      },
+      "chat": {
+        "one": "Does anyone remember who did Easter last year?",
+        "two": "I think it was me?",
+        "three": "I have it in my notes as Ben.",
+        "four": "Anna, you did it twice, no?",
+        "names": {
+          "ben": "Ben",
+          "chloe": "Chloé",
+          "anna": "Anna"
+        }
+      }
+    },
+    "trust": {
+      "eyebrow": "Trust",
+      "title": "Small promises, kept.",
+      "items": {
+        "calendar": {
+          "title": "Your calendar stays yours",
+          "body": "Fillmark never touches your existing calendar events. You subscribe to your shifts as a separate calendar."
+        },
+        "patients": {
+          "title": "No patient data, ever",
+          "body": "Fillmark needs names, email addresses and days. It has no field for anything clinical, and it never will."
+        },
+        "data": {
+          "title": "Your team, your data",
+          "body": "Delete your team any time and its data goes with it."
+        }
+      }
+    },
+    "who": {
+      "eyebrow": "Who it's for",
+      "title": "Any small team that takes turns.",
+      "body": "Fillmark began with a team of hospital psychiatrists. It suits anyone who shares unsociable hours fairly.",
+      "chips": {
+        "clinics": "Clinics",
+        "hospital": "Hospital call pools",
+        "vets": "Vet practices",
+        "it": "IT on-call",
+        "volunteers": "Volunteer teams"
+      }
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "Free for small teams.",
+      "body": "One plan, no tricks.",
+      "card": {
+        "name": "Small team",
+        "price": "Free",
+        "per": "for teams of up to 15 people",
+        "features": {
+          "one": "A full-year schedule, rebuilt as often as you like",
+          "two": "Fairness rules and public holidays for your country",
+          "three": "Everyone approves before it's final",
+          "four": "Calendar feed and Excel export",
+          "five": "No card, no trial clock"
+        },
+        "cta": "Create your team, free"
+      },
+      "soon": {
+        "title": "Pro for bigger teams is coming soon",
+        "body": "Want a note when it's ready? Leave your email. We'll write only about Pro, and not often.",
+        "label": "Email address",
+        "placeholder": "you@clinic.org",
+        "submit": "Keep me posted",
+        "success": "Done. We'll be in touch when Pro is ready.",
+        "invalid": "That email doesn't look right. Could you check it?",
+        "error": "That didn't go through. Please try again in a moment.",
+        "tooMany": "That's a lot of tries. Please wait a minute and try again.",
+        "privacy": "We keep your email only for this. Delete it any time by writing to us."
+      }
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Good questions.",
+      "items": {
+        "fair": {
+          "q": "How does fairness work?",
+          "a": "You choose the rules, for example equal weekends, equal public holidays and a day of rest after a shift. A constraint solver (a maths tool, not an AI) then looks for a schedule that keeps them all while respecting everyone's marked days. It scales targets to each person's availability, and the fairness receipt shows the numbers so you can check them yourselves."
+        },
+        "impossible": {
+          "q": "What if it's impossible?",
+          "a": "Then Fillmark says so in plain words, before anyone has to argue. It names the days and the rules that clash, for example “Three people are away on 24 December”, and offers fixes you can accept with one click, such as relaxing a rule or asking someone to move a day."
+        },
+        "privacy": {
+          "q": "What about privacy?",
+          "a": "Fillmark stores names, email addresses and the days people mark. It never stores patient data and never reads or changes your existing calendar events. Delete your team and the data goes too. Analytics, if on, are cookie-free."
+        },
+        "accounts": {
+          "q": "Does everyone need an account?",
+          "a": "No. Everyone gets an email link, and that link is enough. There are no passwords to forget. Each person can paint their year from their phone."
+        },
+        "languages": {
+          "q": "Which languages does it speak?",
+          "a": "English today, with more coming. Tell us which one would help your team most."
+        },
+        "ai": {
+          "q": "Is there any AI in this?",
+          "a": "No. The schedule comes from a constraint solver. Give it the same inputs and you get the same schedule, every time."
+        }
+      }
+    },
+    "final": {
+      "title": "Start with the year ahead.",
+      "body": "Two minutes to set up. Then everyone paints, and the rest is done for you.",
+      "cta": "Create your team, free"
+    },
+    "footer": {
+      "tagline": "The fair schedule your whole team signs off on.",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "contact": "Contact",
+      "contactEmail": "hello@fillmark.ai",
+      "holidays": "Public holiday data from <link>date-holidays</link>, licensed CC-BY-3.0.",
+      "rights": "© {year} Fillmark"
+    },
+    "legal": {
+      "draft": "Draft for review. This page is written in plain language and has not been reviewed by a lawyer. It will be before we charge anyone.",
+      "updated": "Last updated {date}",
+      "back": "Back to Fillmark",
+      "privacy": {
+        "title": "Privacy",
+        "meta": "How Fillmark handles your data, in plain language: what we store, where, and how to delete it.",
+        "intro": "Short version: we keep what we need to build your schedule, nothing about patients, and you can have it deleted whenever you like.",
+        "sections": {
+          "collect": {
+            "title": "What we store",
+            "body": "Your name and email address, the team you belong to, the days you mark as unavailable or preferred, your team's rules, and the schedules built from them. If you sign in, we also store the technical details needed to keep you signed in."
+          },
+          "never": {
+            "title": "What we never store",
+            "body": "Patient data. Fillmark has no place for it and you must not enter any (see the Terms). We never read, copy or change events in your own calendar."
+          },
+          "where": {
+            "title": "Where it lives",
+            "body": "Your data is stored in a database hosted by Supabase. Emails are sent through Resend. The website runs on Hostinger. These companies process data for us and for no other purpose."
+          },
+          "who": {
+            "title": "Who can see it",
+            "body": "People on your team see your name, your schedule and the days you marked. Nobody outside your team can. We don't sell data and we don't show adverts."
+          },
+          "analytics": {
+            "title": "Analytics and cookies",
+            "body": "If switched on, the public pages use a privacy-friendly analytics tool that sets no cookies and doesn't track you across sites. Signing in sets the cookie that keeps you signed in."
+          },
+          "delete": {
+            "title": "Deleting your data",
+            "body": "Delete your team in Fillmark and its data is removed. Or write to us and we'll delete your data, or any email you left for updates, within 30 days."
+          },
+          "contact": {
+            "title": "Questions",
+            "body": "Write to hello@fillmark.ai. A person will answer."
+          }
+        }
+      },
+      "terms": {
+        "title": "Terms",
+        "meta": "The plain-language terms for using Fillmark.",
+        "intro": "Short version: use Fillmark fairly, keep patient data out of it, and know that a schedule is only as good as the information people give it.",
+        "sections": {
+          "using": {
+            "title": "Using Fillmark",
+            "body": "Fillmark helps a small team build and approve a work schedule. You may use it for your team's scheduling. Please be honest about who you invite, and don't use it to harm or spam anyone."
+          },
+          "data": {
+            "title": "No patient data",
+            "body": "Do not enter patient or other sensitive personal data into Fillmark. It is built for names, email addresses and days, and nothing more."
+          },
+          "yours": {
+            "title": "Your content",
+            "body": "What you put in stays yours. You give us permission to store and process it only to run Fillmark for your team."
+          },
+          "schedules": {
+            "title": "Schedules are a tool, not a guarantee",
+            "body": "Fillmark checks your schedule against the rules your team chose. Your team is responsible for the final decision to approve it and for making sure it meets any legal or contractual duties, such as working time rules."
+          },
+          "free": {
+            "title": "Free and paid plans",
+            "body": "Small teams use Fillmark free. If we add paid plans, we'll tell you first and won't charge anyone who hasn't agreed."
+          },
+          "changes": {
+            "title": "Availability and changes",
+            "body": "We do our best to keep Fillmark running but can't promise it will never go down. We may update these terms and will say so on this page."
+          },
+          "contact": {
+            "title": "Contact",
+            "body": "Write to hello@fillmark.ai."
+          }
+        }
+      },
+      "backAria": "Fillmark home"
     }
   }
 }

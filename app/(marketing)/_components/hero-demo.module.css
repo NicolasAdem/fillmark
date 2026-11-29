@@ -1,0 +1,44 @@
+/*
+ * Receipt and stage labels of the hero animation. The year grid itself is drawn on a canvas
+ * (hero-demo.tsx). A tiny client component flips data-stage; everything here is plain CSS
+ * transitions of 200-250 ms. Stages: 0 empty, 1 painted, 2 solved, 3 receipt ticking.
+ * The server renders stage 3 (the finished picture).
+ */
+.step {
+  color: var(--muted-foreground);
+  transition:
+    color 200ms var(--ease-out),
+    background-color 200ms var(--ease-out);
+}
+.root[data-stage="1"] .step[data-n="1"],
+.root[data-stage="2"] .step[data-n="2"],
+.root[data-stage="3"] .step[data-n="3"] {
+  color: var(--primary-soft-foreground);
+  background: var(--primary-soft);
+}
+
+.tick {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+.root[data-stage="3"] .tick {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i) * 450ms + 250ms);
+}
+
+.badge {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  transition:
+    background-color 250ms var(--ease-out),
+    color 250ms var(--ease-out);
+}
+.root[data-stage="3"] .badge {
+  background: var(--state-pw-soft);
+  color: var(--state-pw-ink);
+  transition-delay: 2000ms;
+}
