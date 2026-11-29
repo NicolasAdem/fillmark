@@ -84,6 +84,8 @@ export interface Store {
 
   latestSchedule(teamId: string, opts?: { reviewableOnly?: boolean }): Promise<ScheduleRow | null>;
   insertSchedule(teamId: string, row: NewSchedule): Promise<ScheduleRow>;
+  /** Every version, oldest first (version switcher and "what changed" diffs). */
+  listSchedules(teamId: string): Promise<ScheduleRow[]>;
 
   listActivity(teamId: string, limit?: number): Promise<ActivityRow[]>;
   /** Newest activity row with this action (by this member, when given). */

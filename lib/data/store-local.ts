@@ -447,6 +447,12 @@ export function localStore(): Store {
       return rows[0] ?? null;
     },
 
+    async listSchedules(teamId) {
+      return db()
+        .schedules.filter((s) => s.team_id === teamId)
+        .sort((a, b) => a.version - b.version);
+    },
+
     async insertSchedule(teamId, row) {
       const d = db();
       await requireMember(d, teamId);
