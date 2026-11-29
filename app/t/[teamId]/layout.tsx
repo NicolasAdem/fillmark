@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { ChangesBanner } from "@/components/review/changes-banner";
 import { AppShell } from "@/components/team/app-shell";
 import { getStore } from "@/lib/data/store";
 import { getTeamShell } from "@/lib/data/team";
@@ -21,6 +22,7 @@ export default async function TeamLayout({
   }
   return (
     <AppShell team={shell.team} members={shell.members} demo={shell.demo} local={shell.local}>
+      <ChangesBanner teamId={teamId} members={shell.members} />
       {children}
     </AppShell>
   );

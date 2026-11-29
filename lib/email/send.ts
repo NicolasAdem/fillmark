@@ -10,6 +10,7 @@ import "server-only";
 import type { ReactElement } from "react";
 import { Resend } from "resend";
 import { serverEnv } from "@/lib/env";
+import { renderEmail } from "./render";
 
 export interface SendEmailInput {
   to: string | string[];
@@ -33,12 +34,16 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
     return { ok: true, id: null };
   }
   client ??= new Resend(key);
+  // HTML plus a plain-text alternative from the same template: some clients (and spam
+  // filters) want both.
+  const { html, text } = await renderEmail(input.react);
   const { data, error } = await client.emails.send(
     {
       from: serverEnv.emailFrom(),
       to: input.to,
       subject: input.subject,
-      react: input.react,
+      html,
+      text,
       replyTo: input.replyTo,
     },
     input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined,

@@ -1,48 +1,35 @@
 /**
  * The team area's outbound mail, in one place.
  *
- * Agent 5 (review/emails) owns the real templates in `emails/` and `lib/email`. Until
- * `sendInvite` / `sendLoginCode` exist there, these wrappers send plain, on-brand text via
- * the shared `sendEmail`. HOOK: when the templates land, swap the bodies below for calls to
- * them; callers don't change.
+ * The templates live in `emails/` (React Email, light + dark, plain-text alternatives);
+ * these wrappers pick the copy, build the links, send through `sendEmail` (Resend when
+ * RESEND_API_KEY is set, a log line otherwise) and, without Supabase, remember what was
+ * "sent" for the dev outbox. Callers pass plain data and never touch React.
  */
 import "server-only";
-import { createElement, type ReactElement } from "react";
+import { createElement, type ComponentType } from "react";
+import ApprovedEmail, { approvedSubject } from "@/emails/approved";
+import ChangesRequestedEmail, { changesRequestedSubject } from "@/emails/changes-requested";
+import DraftReadyEmail, { draftReadySubject } from "@/emails/draft-ready";
+import InviteEmail, { inviteSubject } from "@/emails/invite";
+import LoginCodeEmail, { loginCodeSubject } from "@/emails/login-code";
+import ReminderEmail, { reminderSubject } from "@/emails/reminder";
+import { renderTemplate } from "@/lib/email/render";
 import { sendEmail } from "@/lib/email/send";
 import { isSupabaseConfigured, serverEnv } from "@/lib/env";
 import { getTranslator } from "@/lib/i18n/translator";
+import type { ReasonCategory } from "@/lib/types";
 
-const wrap = (...children: Array<ReactElement | string>) =>
-  createElement(
-    "div",
-    { style: { fontFamily: "system-ui, sans-serif", maxWidth: 480, lineHeight: 1.5 } },
-    ...children,
-  );
-const p = (text: string) => createElement("p", { key: text }, text);
-const button = (href: string, label: string) =>
-  createElement(
-    "a",
-    {
-      key: href,
-      href,
-      style: {
-        display: "inline-block",
-        padding: "10px 18px",
-        borderRadius: 10,
-        background: "#4a2fb8",
-        color: "#fff",
-        textDecoration: "none",
-        fontWeight: 600,
-      },
-    },
-    label,
-  );
+export type OutboxKind =
+  "invite" | "nudge" | "login" | "review-nudge" | "draft-ready" | "changes-requested" | "approved";
 
 export interface OutboxEntry {
   to: string;
-  kind: "invite" | "nudge" | "login";
+  kind: OutboxKind;
   subject: string;
   url: string;
+  /** Plain-text body, so tests and people can read what was sent. */
+  text: string;
   at: string;
 }
 
@@ -67,6 +54,49 @@ export function joinUrl(token: string): string {
   return `${serverEnv.appUrl()}/join/${token}`;
 }
 
+const teamUrl = (teamId: string, path = "") => `${serverEnv.appUrl()}/t/${teamId}${path}`;
+
+/** Render one template, log it for the dev outbox, send it. Never throws. */
+async function deliver<P extends object>(input: {
+  to: string;
+  kind: OutboxKind;
+  subject: string;
+  url: string;
+  Component: ComponentType<P>;
+  props: P;
+  idempotencyKey?: string;
+}): Promise<boolean> {
+  try {
+    const { text } = await renderTemplate(input.Component, input.props);
+    remember({ to: input.to, kind: input.kind, subject: input.subject, url: input.url, text });
+    const res = await sendEmail({
+      to: input.to,
+      subject: input.subject,
+      react: createElement(input.Component, input.props),
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+    });
+    if (!res.ok) console.warn(`[mail] ${input.kind} failed`, res.error);
+    return res.ok;
+  } catch (err) {
+    console.warn(`[mail] ${input.kind} failed`, err);
+    return false;
+  }
+}
+
+/** One message per person (nobody sees anybody else's address). True when all went out. */
+async function eachRecipient(
+  recipients: readonly string[],
+  send: (to: string) => Promise<boolean>,
+): Promise<boolean> {
+  let ok = true;
+  for (const to of new Set(recipients.map((r) => r.toLowerCase()))) {
+    ok = (await send(to)) && ok;
+  }
+  return ok;
+}
+
+/* --------------------------------- invite --------------------------------- */
+
 export async function sendInviteMail(input: {
   to: string;
   inviterName: string;
@@ -74,24 +104,41 @@ export async function sendInviteMail(input: {
   year: number;
   token: string;
 }): Promise<boolean> {
-  const t = getTranslator("emails");
-  const values = { inviter: input.inviterName, team: input.teamName, year: input.year };
-  const url = joinUrl(input.token);
-  remember({ to: input.to, kind: "invite", subject: t("invite.subject", values), url });
-  const res = await sendEmail({
+  const props = {
+    team: input.teamName,
+    year: input.year,
+    inviter: input.inviterName,
+    url: joinUrl(input.token),
+  };
+  return deliver({
     to: input.to,
-    subject: t("invite.subject", values),
-    react: wrap(
-      createElement("h1", { key: "h" }, t("invite.heading", values)),
-      p(t("invite.body", values)),
-      button(url, t("invite.cta")),
-      p(t("footerWhy", { team: input.teamName })),
-    ),
+    kind: "invite",
+    subject: inviteSubject(props),
+    url: props.url,
+    Component: InviteEmail,
+    props,
   });
-  if (!res.ok) console.warn("[mail] invite failed", res.error);
-  return res.ok;
 }
 
+/* ------------------------------ login + nudges ----------------------------- */
+
+export async function sendLoginCodeMail(input: {
+  to: string;
+  code: string;
+  link: string;
+}): Promise<boolean> {
+  const props = { code: input.code, url: input.link };
+  return deliver({
+    to: input.to,
+    kind: "login",
+    subject: loginCodeSubject(props),
+    url: input.link,
+    Component: LoginCodeEmail,
+    props,
+  });
+}
+
+/** "Your days, please": the homework nudge. */
 export async function sendNudgeMail(input: {
   to: string;
   name: string;
@@ -101,42 +148,138 @@ export async function sendNudgeMail(input: {
   /** An invite link when they haven't joined yet, else their availability page. */
   url: string;
 }): Promise<boolean> {
-  const t = getTranslator("team.mail.nudge");
-  const values = { from: input.fromName, team: input.teamName, year: input.year, name: input.name };
-  remember({ to: input.to, kind: "nudge", subject: t("subject", values), url: input.url });
-  const res = await sendEmail({
+  const props = {
+    topic: "homework" as const,
+    name: input.name,
+    from: input.fromName,
+    team: input.teamName,
+    year: input.year,
+    url: input.url,
+  };
+  return deliver({
     to: input.to,
-    subject: t("subject", values),
-    react: wrap(
-      createElement("h1", { key: "h" }, t("heading", values)),
-      p(t("body", values)),
-      button(input.url, t("cta")),
-    ),
+    kind: "nudge",
+    subject: reminderSubject(props),
+    url: input.url,
+    Component: ReminderEmail,
+    props,
   });
-  if (!res.ok) console.warn("[mail] nudge failed", res.error);
-  return res.ok;
 }
 
-export async function sendLoginCodeMail(input: {
+/** "Your verdict, please": the nudge for someone who hasn't reviewed the draft yet. */
+export async function sendReviewNudge(input: {
   to: string;
-  code: string;
-  link: string;
+  name: string;
+  fromName: string;
+  teamId: string;
+  teamName: string;
+  year: number;
+  version: number;
 }): Promise<boolean> {
-  const t = getTranslator("emails.signIn");
-  const res = await sendEmail({
+  const url = teamUrl(input.teamId, "/review");
+  const props = {
+    topic: "review" as const,
+    name: input.name,
+    from: input.fromName,
+    team: input.teamName,
+    year: input.year,
+    version: input.version,
+    url,
+  };
+  return deliver({
     to: input.to,
-    subject: t("subject", { code: input.code }),
-    react: wrap(
-      createElement("h1", { key: "h" }, t("heading")),
-      createElement(
-        "p",
-        { key: "c", style: { fontSize: 32, letterSpacing: 6, fontWeight: 700 } },
-        input.code,
-      ),
-      p(t("body")),
-      button(input.link, t("cta")),
-    ),
+    kind: "review-nudge",
+    subject: reminderSubject(props),
+    url,
+    Component: ReminderEmail,
+    props,
   });
-  if (!res.ok) console.warn("[mail] login code failed", res.error);
-  return res.ok;
+}
+
+/* --------------------------------- review --------------------------------- */
+
+interface TeamInfo {
+  teamId: string;
+  teamName: string;
+  year: number;
+}
+
+/** A draft is ready: tell everyone on the team. */
+export async function sendDraftReady(
+  input: TeamInfo & { to: readonly string[]; version: number; scheduleId: string },
+): Promise<boolean> {
+  const props = {
+    team: input.teamName,
+    year: input.year,
+    version: input.version,
+    url: teamUrl(input.teamId, "/review"),
+  };
+  return eachRecipient(input.to, (to) =>
+    deliver({
+      to,
+      kind: "draft-ready",
+      subject: draftReadySubject(props),
+      url: props.url,
+      Component: DraftReadyEmail,
+      props,
+      idempotencyKey: `draft-ready:${input.scheduleId}:${to}`,
+    }),
+  );
+}
+
+/** Someone asked for changes: the whole team gets the comment word for word. */
+export async function sendChangesRequested(
+  input: TeamInfo & {
+    to: readonly string[];
+    version: number;
+    scheduleId: string;
+    byName: string;
+    reason: ReasonCategory;
+    comment: string;
+  },
+): Promise<boolean> {
+  const props = {
+    team: input.teamName,
+    year: input.year,
+    version: input.version,
+    name: input.byName,
+    reason: getTranslator("review")(`reasons.${input.reason}`),
+    comment: input.comment,
+    url: teamUrl(input.teamId),
+  };
+  return eachRecipient(input.to, (to) =>
+    deliver({
+      to,
+      kind: "changes-requested",
+      subject: changesRequestedSubject(props),
+      url: props.url,
+      Component: ChangesRequestedEmail,
+      props,
+      idempotencyKey: `changes:${input.scheduleId}:${to}`,
+    }),
+  );
+}
+
+/** Everyone approved: the schedule is final. */
+export async function sendApproved(
+  input: TeamInfo & { to: readonly string[]; version: number; scheduleId: string },
+): Promise<boolean> {
+  const props = {
+    team: input.teamName,
+    year: input.year,
+    version: input.version,
+    url: teamUrl(input.teamId, "/schedule"),
+    calendarUrl: teamUrl(input.teamId, "/review#calendar"),
+  };
+  return eachRecipient(input.to, (to) =>
+    deliver({
+      to,
+      kind: "approved",
+      subject: approvedSubject(props),
+      url: props.url,
+      Component: ApprovedEmail,
+      props,
+      idempotencyKey: `approved:${input.scheduleId}:${to}`,
+    }),
+  );
 }

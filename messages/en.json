@@ -606,17 +606,125 @@
   "review": {
     "title": "Review",
     "subtitle": "Approve it, or say what should change. Everyone sees the reason.",
-    "emptyTitle": "Nothing to review",
-    "emptyBody": "When a new version is ready, you'll sign off here.",
+    "subtitleVersion": "Version {version}. Approve it, or say what should change. Everyone sees the reason.",
+    "emptyTitle": "Nothing to review yet",
+    "emptyBody": "When a draft is ready, you'll sign off here. Until then, the year is still a blank page.",
+    "emptyCta": "Back to the team",
     "approve": "Approve",
+    "approved": "Approved",
     "requestChanges": "Request changes",
+    "changeMyMind": "Change my decision",
     "reasons": {
-      "fairness": "Doesn't feel fair",
-      "availability": "Clashes with my availability",
-      "preferences": "Ignores my preferences",
+      "availability": "Date conflict",
+      "fairness": "Fairness",
+      "preferences": "Preference",
+      "other": "Other",
       "too_many_in_a_row": "Too many days in a row",
-      "swap": "I'd like to swap",
-      "other": "Something else"
+      "swap": "I'd like to swap"
+    },
+    "yourDecision": {
+      "pending": "Your call. It takes about two minutes: look, then decide.",
+      "approve": "You approved this version. You can change your mind until everyone has decided.",
+      "changes": "You asked for changes. The team has been told."
+    },
+    "slots": {
+      "myShiftsTitle": "Your shifts",
+      "myShifts": "{count, plural, one {You work # day} other {You work # days}} in version {version}.",
+      "fairnessTitle": "Fairness receipt",
+      "fairness": "{count, plural, one {# rule} other {# rules}} checked. {ok} within the allowed range.",
+      "changedTitle": "What changed",
+      "changedFirst": "First version: nothing to compare yet.",
+      "changed": "This replaces version {previous}.",
+      "exportTitle": "Export",
+      "exportBody": "Download or subscribe once everyone has approved."
+    },
+    "status": {
+      "title": "Where everyone stands",
+      "progress": "{approved} of {total} approved",
+      "pendingNames": "{names} {count, plural, one {hasn't} other {haven't}} looked yet",
+      "changesNames": "{names} asked for changes",
+      "everyone": "Everyone approved",
+      "pending": "Hasn't looked yet",
+      "approved": "Approved",
+      "changes": "Asked for changes",
+      "you": "{name} (you)"
+    },
+    "nudge": {
+      "button": "Nudge",
+      "label": "Nudge {name}",
+      "sent": "{name} has been nudged. Politely.",
+      "wait": "Nudged. Again in {hours}h {minutes}m",
+      "waitShort": "Nudged. Again in {minutes}m",
+      "failed": "Couldn't send the nudge. Try again in a moment."
+    },
+    "dialog": {
+      "title": "Request changes",
+      "description": "Tell {team} what to fix. Everyone gets your comment word for word.",
+      "reasonLabel": "What is it about?",
+      "commentLabel": "What should change?",
+      "commentPlaceholder": "For example: I'm at a conference 14-18 March and I'm on call on the 16th.",
+      "commentHint": "At least {min} characters. Dates, names and numbers help.",
+      "count": "{count} / {max}",
+      "submit": "Send request",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "tooShort": "Please write at least {min} characters, so the others know what to fix.",
+      "tooLong": "That's a lot. Please keep it under {max} characters.",
+      "reasonMissing": "Pick the closest reason.",
+      "closed": "This version has already been decided. Reload to see where it landed.",
+      "notAMember": "Sign in as a member of this team to review.",
+      "generic": "That didn't go through. Please try again."
+    },
+    "toast": {
+      "approved": "Approved. Thank you.",
+      "changesSent": "Sent. {team} has been told why.",
+      "updated": "Decision updated."
+    },
+    "timeline": {
+      "title": "Versions",
+      "version": "Version {version}",
+      "draft": "In review",
+      "rejected": "Rejected",
+      "approved": "Approved",
+      "draftWaiting": "Draft. Waiting on {names}.",
+      "draftAllIn": "Draft. Everyone has looked.",
+      "rejectedBy": "Rejected by {name}: {reason}",
+      "rejectedComment": "“{comment}”",
+      "approvedBy": "Approved by everyone",
+      "next": "Version {version} comes next."
+    },
+    "rejected": {
+      "title": "Changes requested",
+      "body": "Version {version} is on hold. Adjust the rules or availability, then generate version {next}.",
+      "rules": "Adjust rules",
+      "availability": "Adjust availability",
+      "generate": "Generate version {next}"
+    },
+    "banner": {
+      "text": "{name} asked for changes: “{comment}”. Adjust the rules or availability, then generate v{next}.",
+      "reason": "Reason: {reason}",
+      "rules": "Rules",
+      "availability": "Availability",
+      "generate": "Generate v{next}"
+    },
+    "celebration": {
+      "headline": "Your {year} is set. 🎉",
+      "sub": "Everyone approved version {version}. Nobody had to chase anyone.",
+      "summaryTitle": "The fair split",
+      "shifts": "{count, plural, one {# shift} other {# shifts}}",
+      "holidaysEqual": "Everyone got {count, plural, one {# holiday} other {# holidays}}",
+      "holidaysSplit": "Holidays: {split}",
+      "calm": "Calm mode",
+      "calmHint": "No confetti. A gentle fade instead.",
+      "again": "Celebrate again",
+      "continue": "See the schedule",
+      "close": "Close"
+    },
+    "approvedPage": {
+      "title": "Approved",
+      "body": "Version {version} is final. Add it to your calendar once and it stays up to date.",
+      "exportTitle": "Take it with you"
     }
   },
   "solver": {
@@ -696,19 +804,66 @@
   "emails": {
     "footer": "Fillmark · fair schedules for teams of equals",
     "footerWhy": "You're getting this because someone added you to {team} on Fillmark.",
+    "footerTeam": "You're getting this because you're on {team}'s {year} schedule on Fillmark.",
+    "linkNote": "This link is just for you, so please don't forward it.",
     "signIn": {
       "subject": "Your Fillmark code: {code}",
       "preview": "Your sign-in code is {code}.",
       "heading": "Here's your code",
-      "body": "Type this code where you left off, or use the button. It works once and expires in 15 minutes.",
-      "cta": "Sign in to Fillmark"
+      "body": "Use the button, or type this code where you left off. It works once and expires in 15 minutes.",
+      "codeLabel": "Sign-in code",
+      "cta": "Sign in to Fillmark",
+      "footer": "You're getting this because someone tried to sign in to Fillmark with your address. If it wasn't you, ignore this email."
     },
     "invite": {
-      "subject": "{inviter} invited you to plan {year} with {team}",
-      "preview": "Paint your year in about five minutes.",
-      "heading": "{team} is planning {year}",
-      "body": "{inviter} is building a fair schedule for the whole team. Mark the days you can't work, would love to, or would rather not. It takes about five minutes.",
-      "cta": "Paint my year"
+      "subject": "{inviter} added you to {team}'s {year} schedule",
+      "preview": "It takes about 5 minutes.",
+      "heading": "{inviter} added you to {team}'s {year} schedule",
+      "body": "It takes about 5 minutes. Mark the days you can't work, would love to, or would rather not. Fillmark does the fair part.",
+      "cta": "Paint my year",
+      "codeLabel": "Or sign in with this code",
+      "codeNote": "It expires in 15 minutes."
+    },
+    "reminder": {
+      "homework": {
+        "subject": "{from} is waiting on your {year} days",
+        "preview": "Five minutes, no spreadsheet.",
+        "heading": "A gentle nudge, {name}",
+        "body": "{from} is finishing {team}'s {year} schedule, and your days are the last missing piece. Five minutes, no spreadsheet.",
+        "cta": "Paint my year",
+        "aside": "Already done? Ignore this. We're not keeping score."
+      },
+      "review": {
+        "subject": "{team}'s {year} draft is ready for you",
+        "preview": "Look, then approve or ask for changes.",
+        "heading": "Your verdict, {name}",
+        "body": "{from} would like your eyes on version {version} of {team}'s {year} schedule. Two minutes: look, then approve or ask for changes.",
+        "cta": "Review the schedule",
+        "aside": "Whatever you decide, the others will see it. No rush, but no pressure to love it either."
+      }
+    },
+    "draftReady": {
+      "subject": "{team}'s {year} schedule is ready to review",
+      "preview": "Version {version} is ready for your verdict.",
+      "heading": "Version {version} is ready",
+      "body": "Everyone's days are in and the numbers are done. Have a look, then approve or ask for changes. It takes about two minutes.",
+      "cta": "Review the schedule"
+    },
+    "changesRequested": {
+      "subject": "{name} asked for changes to {team}'s {year}",
+      "preview": "“{comment}”",
+      "heading": "{name} asked for changes",
+      "reasonLabel": "Reason",
+      "body": "Version {version} is on hold. Adjust the rules or availability, then generate version {next}.",
+      "cta": "Open {team}"
+    },
+    "approved": {
+      "subject": "{team}'s {year} schedule is final",
+      "preview": "Everyone approved version {version}.",
+      "heading": "Your {year} is set.",
+      "body": "Everyone approved version {version}, so it's final. Add it to your calendar once and it stays up to date.",
+      "cta": "See the schedule",
+      "calendar": "Add it to your calendar"
     }
   },
   "errors": {
