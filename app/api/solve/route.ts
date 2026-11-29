@@ -15,7 +15,7 @@ import { getTranslator } from "@/lib/i18n/translator";
 import { solve } from "@/lib/solver";
 import { acquire, release, teamKey } from "@/lib/solver/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { SolveErrorResponse, SolveResponse } from "@/lib/types";
+import { SOLVE_TEAM_HEADER, type SolveErrorResponse, type SolveResponse } from "@/lib/types";
 import { validateSolveRequest, validateSolveResponse } from "@/lib/validate";
 
 export const runtime = "nodejs";
@@ -24,11 +24,7 @@ export const dynamic = "force-dynamic";
 /** ~366 days x 15 people of JSON is well under this. */
 const MAX_BODY_BYTES = 1_000_000;
 
-/** `rate_limited` is not in SolveErrorResponse yet (contract change requested). */
-type RouteError =
-  SolveErrorResponse | { error: "rate_limited"; message: string; retryAfterMs: number };
-
-function error(status: number, body: RouteError, headers?: Record<string, string>) {
+function error(status: number, body: SolveErrorResponse, headers?: Record<string, string>) {
   return NextResponse.json(body, { status, headers: { "cache-control": "no-store", ...headers } });
 }
 
@@ -66,7 +62,7 @@ export async function POST(request: NextRequest) {
 
   const key = teamKey(
     checked.value,
-    request.headers.get("x-fillmark-team"),
+    request.headers.get(SOLVE_TEAM_HEADER),
     request.nextUrl.searchParams.get("team"),
   );
   const waitMs = acquire(key);

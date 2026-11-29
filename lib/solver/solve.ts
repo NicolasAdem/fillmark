@@ -17,7 +17,7 @@
  */
 import "server-only";
 import type { Highs } from "highs";
-import type { ConflictPatch, SolveRequest, SolveStatus } from "@/lib/types";
+import { LIMITS, type ConflictPatch, type SolveRequest, type SolveStatus } from "@/lib/types";
 import { violations, type Grid, type Violation } from "./check";
 import { greedy } from "./greedy";
 import type { Issue } from "./issues";
@@ -37,7 +37,8 @@ import { runModel } from "./run";
 
 export const MAIN_TIME_S = 8;
 export const ELASTIC_BUDGET_S = 10;
-export const HARD_CAP_S = 15;
+/** LIMITS.solveTimeLimitMs (15 s, contract v1.1). */
+export const HARD_CAP_S = LIMITS.solveTimeLimitMs / 1000;
 /** HiGHS overruns `time_limit` a little (model load, presolve, extraction). */
 const OVERRUN_S = 1.2;
 
