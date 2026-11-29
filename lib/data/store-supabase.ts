@@ -322,6 +322,17 @@ export function supabaseStore(): Store {
       );
     },
 
+    async listSchedules(teamId) {
+      const res = await (
+        await sb()
+      )
+        .from("schedules")
+        .select("*")
+        .eq("team_id", teamId)
+        .order("version", { ascending: true });
+      return list(res) as ScheduleRow[];
+    },
+
     async insertSchedule(teamId, row) {
       const res = await (
         await sb()
