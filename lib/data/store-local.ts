@@ -34,6 +34,12 @@ interface LocalDb {
   coverageOverrides: CoverageOverrideRow[];
   rules: RuleInstanceRow[];
   schedules: ScheduleRow[];
+  feeds: Array<{
+    member_id: string;
+    token_hash: string;
+    created_at: string;
+    revoked_at: string | null;
+  }>;
   activity: ActivityRow[];
   users: Map<string, string>;
   seq: number;
@@ -51,6 +57,7 @@ function db(): LocalDb {
       coverageOverrides: [],
       rules: [],
       schedules: [],
+      feeds: [],
       activity: [],
       users: new Map(),
       seq: 1,
@@ -445,6 +452,68 @@ export function localStore(): Store {
         })
         .sort((a, b) => b.version - a.version);
       return rows[0] ?? null;
+    },
+
+    async approvedSchedule(teamId) {
+      return (
+        db()
+          .schedules.filter((s) => s.team_id === teamId && s.status === "approved")
+          .sort((a, b) => b.version - a.version)[0] ?? null
+      );
+    },
+
+    async rotateFeedToken(memberId) {
+      const d = db();
+      await requireSelf(d, memberId);
+      const now = new Date().toISOString();
+      for (const f of d.feeds) {
+        if (f.member_id === memberId && !f.revoked_at) f.revoked_at = now;
+      }
+      const token = newToken();
+      d.feeds.push({
+        member_id: memberId,
+        token_hash: hashToken(token),
+        created_at: now,
+        revoked_at: null,
+      });
+      return token;
+    },
+
+    async revokeFeed(memberId) {
+      const d = db();
+      await requireSelf(d, memberId);
+      const now = new Date().toISOString();
+      for (const f of d.feeds) {
+        if (f.member_id === memberId && !f.revoked_at) f.revoked_at = now;
+      }
+    },
+
+    async activeFeed(memberId) {
+      const d = db();
+      await requireSelf(d, memberId);
+      const f = d.feeds.find((x) => x.member_id === memberId && !x.revoked_at);
+      return f ? { createdAt: f.created_at } : null;
+    },
+
+    async resolveFeed(tokenHash) {
+      const d = db();
+      const feed = d.feeds.find((f) => f.token_hash === tokenHash && !f.revoked_at);
+      const member = feed && d.members.get(feed.member_id);
+      const team = member && d.teams.get(member.team_id);
+      if (!member || !team) return null;
+      const schedule =
+        d.schedules
+          .filter((s) => s.team_id === team.id && s.status === "approved")
+          .sort((a, b) => b.version - a.version)[0] ?? null;
+      return {
+        memberId: member.id,
+        team,
+        members: membersOf(d, team.id).map(summary),
+        holidays: d.holidays
+          .filter((h) => h.team_id === team.id)
+          .sort((a, b) => a.date.localeCompare(b.date)),
+        schedule,
+      };
     },
 
     async insertSchedule(teamId, row) {

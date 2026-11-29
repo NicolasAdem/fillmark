@@ -23,6 +23,7 @@ import { supabaseStore } from "./store-supabase";
 import type {
   AvailabilityDiff,
   CreateTeamInput,
+  FeedBundle,
   InvitePreview,
   MemberSummary,
   NewSchedule,
@@ -84,6 +85,20 @@ export interface Store {
 
   latestSchedule(teamId: string, opts?: { reviewableOnly?: boolean }): Promise<ScheduleRow | null>;
   insertSchedule(teamId: string, row: NewSchedule): Promise<ScheduleRow>;
+  /** Latest APPROVED schedule: the only kind that is ever exported. */
+  approvedSchedule(teamId: string): Promise<ScheduleRow | null>;
+
+  /** New calendar feed token for yourself (revokes older ones). The raw token is shown once. */
+  rotateFeedToken(memberId: string): Promise<string>;
+  /** Revoke your active feed link: its URL answers 404 from now on. */
+  revokeFeed(memberId: string): Promise<void>;
+  /** When your active feed link was made, or null when you have none. */
+  activeFeed(memberId: string): Promise<{ createdAt: string } | null>;
+  /**
+   * Public feed lookup by `hashToken(token)`; no session needed (calendar apps send none).
+   * Null when the token is unknown or revoked.
+   */
+  resolveFeed(tokenHash: string): Promise<FeedBundle | null>;
 
   listActivity(teamId: string, limit?: number): Promise<ActivityRow[]>;
   /** Newest activity row with this action (by this member, when given). */
