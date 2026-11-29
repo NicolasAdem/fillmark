@@ -81,7 +81,8 @@ const nextConfig = {
   reactStrictMode: true,
   // Inline the (small, ~15 KB gzipped) stylesheet into the HTML: no render-blocking CSS
   // round trip before the landing page's first paint (mobile Lighthouse, LCP).
-  experimental: { inlineCss: true },
+  // cpus/workerThreads: 1 process, no worker threads, for restricted shared build hosts.
+  experimental: { inlineCss: true, cpus: 1, workerThreads: false },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
